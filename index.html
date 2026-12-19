@@ -1,0 +1,1688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Life Planner</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231c1b19'/%3E%3Cpath d='M9 22h14M9 16h14M9 10h9' stroke='%23b8863b' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --cream:#faf6ee; --paper:#ffffff; --ink:#1c1b19; --sub:#6b6560; --muted:#8a8072;
+    --gold:#b8863b; --gold-dark:#8a6224; --gold-light:#e9d9b8; --line:#d9d2c4; --accent-bg:#f3ece0;
+    --sans:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif; --serif:Georgia,'Times New Roman',serif;
+  }
+  *{box-sizing:border-box;}
+  body{ margin:0; font-family:var(--serif); background:var(--cream); color:var(--ink); }
+  .sans{ font-family:var(--sans); }
+  a{ color:var(--gold-dark); }
+  [hidden]{ display:none !important; }
+
+  /* Layout */
+  .app{ display:flex; min-height:100vh; }
+  nav{
+    width:236px; flex:0 0 236px; background:var(--ink); color:#eee;
+    padding:22px 0 16px; position:sticky; top:0; align-self:flex-start;
+    height:100vh; overflow-y:auto; display:flex; flex-direction:column;
+  }
+  .brand{ padding:0 20px 14px; border-bottom:1px solid #3a3733; margin-bottom:8px; }
+  .kicker{ font-family:var(--sans); letter-spacing:.14em; font-size:11px; color:var(--gold); text-transform:uppercase; }
+  .yr{ display:flex; align-items:center; gap:6px; margin-top:6px; }
+  .yr h1{ font-size:22px; margin:0; font-weight:normal; flex:1; }
+  .yr button{ background:none; border:1px solid #3a3733; color:#cfcac2; border-radius:3px; width:26px; height:26px; cursor:pointer; font-size:15px; line-height:1; }
+  .yr button:hover{ border-color:var(--gold); color:#fff; }
+  .navsearch{ margin:6px 16px 2px; }
+  .navsearch input[type=search]{ width:100%; background:#28251f; border:1px solid #3a3733; color:#eee; border-radius:4px; padding:7px 10px; font-family:var(--sans); font-size:13px; outline:none; }
+  .navsearch input[type=search]:focus{ border-color:var(--gold); }
+  .group-label{ font-family:var(--sans); font-size:10px; text-transform:uppercase; letter-spacing:.12em; color:#8a8479; padding:14px 20px 4px; }
+  nav a.nav-item{ display:block; color:#cfcac2; text-decoration:none; font-family:var(--sans); font-size:14px; padding:7px 20px; border-left:3px solid transparent; }
+  nav a.nav-item:hover{ background:#28251f; color:#fff; }
+  nav a.nav-item.active{ background:#28251f; color:#fff; border-left-color:var(--gold); }
+  .nav-foot{ margin-top:auto; padding:16px 20px 0; font-family:var(--sans); font-size:12px; color:#8a8479; line-height:1.6; }
+  .nav-foot a{ color:#cfcac2; }
+  .dot{ display:inline-block; width:8px; height:8px; border-radius:50%; background:#6b6560; margin-right:6px; vertical-align:1px; }
+  .dot.ok{ background:#3fae5a; } .dot.busy{ background:var(--gold); } .dot.err{ background:#e05252; }
+  .topbar{ display:none; }
+  .scrim{ display:none; }
+
+  main{ flex:1; padding:36px 48px 90px; max-width:1080px; min-width:0; }
+  .page-kicker{ font-family:var(--sans); letter-spacing:.14em; font-size:12px; color:var(--gold); text-transform:uppercase; }
+  .page-title{ font-size:34px; margin:6px 0 4px; font-weight:normal; }
+  .page-sub{ font-family:var(--sans); color:var(--sub); font-size:14px; margin-bottom:6px; line-height:1.5; }
+  .rule{ width:48px; height:2px; background:var(--gold); margin:16px 0 24px; }
+
+  .card{ background:var(--paper); border:1px solid var(--line); border-radius:4px; padding:18px 22px; margin-bottom:18px; }
+  .card h3, .card > summary{
+    font-family:var(--sans); text-transform:uppercase; font-size:12px; letter-spacing:.08em;
+    color:var(--muted); margin:0 0 10px; font-weight:600;
+  }
+  details.card > summary{ cursor:pointer; margin:0; }
+  details.card[open] > summary{ margin-bottom:12px; }
+  .grid-2{ display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  .grid-3{ display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+  .grid-2 > .card, .grid-3 > .card{ margin-bottom:0; }
+  .stack{ display:flex; flex-direction:column; gap:18px; margin-bottom:18px; }
+  .row{ display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; }
+  .row > .field{ flex:1; min-width:120px; }
+  .field{ margin-bottom:10px; }
+
+  label.field-label{ display:block; font-family:var(--sans); font-size:12px; color:var(--sub); margin:8px 0 3px; }
+  input[type=text], input[type=date], input[type=time], input[type=number], input[type=url], input[type=password], input[type=search], input:not([type]), textarea, select{
+    width:100%; font-family:var(--serif); font-size:15px; border:none; border-bottom:1px solid var(--line);
+    background:transparent; padding:6px 2px; color:var(--ink); outline:none; border-radius:0;
+  }
+  select{ font-family:var(--sans); font-size:13.5px; cursor:pointer; }
+  input:focus, textarea:focus, select:focus{ border-bottom-color:var(--gold); }
+  textarea{ resize:vertical; min-height:60px; line-height:1.55; }
+  input[type=checkbox]{ width:16px; height:16px; accent-color:var(--gold); flex:0 0 auto; margin:0; cursor:pointer; }
+  input[type=range]{ width:100%; accent-color:var(--gold); }
+  .title-input{ font-size:28px !important; border-bottom:1px solid transparent !important; padding:2px 0 !important; }
+  .title-input:focus{ border-bottom-color:var(--gold) !important; }
+
+  .btn{ font-family:var(--sans); font-size:13px; padding:7px 13px; border-radius:4px; cursor:pointer; border:1px solid var(--line); background:var(--paper); color:var(--ink); white-space:nowrap; }
+  .btn:hover{ border-color:var(--gold); color:var(--gold-dark); }
+  .btn.primary{ background:var(--ink); color:#fff; border-color:var(--ink); }
+  .btn.primary:hover{ opacity:.88; color:#fff; }
+  .btn.danger:hover{ border-color:#c0392b; color:#c0392b; }
+  .btn, a.btn{ text-decoration:none; display:inline-block; }
+  .btn.small{ padding:4px 9px; font-size:12px; }
+  .linkbtn{ background:none; border:none; color:var(--gold-dark); font-family:var(--sans); font-size:12.5px; cursor:pointer; padding:0; text-decoration:underline; }
+  .toolbar{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:16px; }
+  .toolbar .spacer{ flex:1; }
+
+  /* Dynamic lists */
+  .lrow{ display:flex; align-items:flex-start; gap:6px; padding:3px 0; border-radius:3px; }
+  .lrow.over{ box-shadow:0 -2px 0 var(--gold); }
+  .lrow.dragging{ opacity:.4; }
+  .lrow-main{ flex:1; min-width:0; }
+  .handle{ cursor:grab; color:#c9c0b0; font-size:14px; padding:8px 2px 0; user-select:none; touch-action:none; opacity:0; transition:opacity .15s; }
+  .x{ background:none; border:none; color:#b9b0a2; font-size:18px; cursor:pointer; padding:4px 4px 0; line-height:1; opacity:0; transition:opacity .15s; }
+  .lrow:hover > .handle, .lrow:hover > .x, .lrow:focus-within > .x{ opacity:1; }
+  .x:hover{ color:#c0392b; }
+  @media (hover:none){ .handle, .x{ opacity:1; } }
+  .add-btn{ background:none; border:1px dashed var(--line); color:var(--sub); font-family:var(--sans); font-size:12.5px; padding:6px 12px; border-radius:4px; cursor:pointer; margin-top:6px; }
+  .add-btn:hover{ border-color:var(--gold); color:var(--gold-dark); }
+  .hint{ font-family:var(--sans); font-size:12.5px; color:var(--gold-dark); background:var(--accent-bg); border-left:3px solid var(--gold); padding:7px 10px; margin:8px 0 2px; line-height:1.45; border-radius:0 3px 3px 0; }
+  .empty{ font-family:var(--sans); font-size:13px; color:var(--muted); padding:6px 0; font-style:italic; }
+  .crow{ display:flex; align-items:center; gap:10px; }
+  .crow input[type=text]{ flex:1; }
+  .crow.done input[type=text]{ text-decoration:line-through; color:var(--muted); }
+  .crow.moved input[type=text]{ color:var(--muted); font-style:italic; }
+  .tag-moved{ font-family:var(--sans); font-size:11px; color:var(--muted); white-space:nowrap; }
+  .meta-in{ width:140px !important; flex:0 0 auto; font-family:var(--sans) !important; font-size:13px !important; }
+  .narrow-in{ width:88px !important; flex:0 0 auto; }
+  .goal-link{ width:auto !important; max-width:200px; flex:0 0 auto; font-size:12px !important; color:var(--sub); }
+  .num-badge{ display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:50%; background:var(--accent-bg); color:var(--gold); font-family:var(--sans); font-size:11px; font-weight:bold; flex:0 0 auto; }
+
+  /* Banner, toast, modal */
+  .banner{ background:var(--accent-bg); border:1px solid var(--gold-light); border-radius:4px; padding:12px 16px; margin-bottom:18px; display:flex; align-items:center; gap:14px; font-family:var(--sans); font-size:13.5px; line-height:1.5; flex-wrap:wrap; }
+  .banner.warn{ background:#fdf0ee; border-color:#f0c4bc; }
+  #toast{ position:fixed; left:50%; bottom:24px; transform:translate(-50%,40px); opacity:0; pointer-events:none; background:var(--ink); color:#fff; font-family:var(--sans); font-size:13.5px; padding:10px 16px; border-radius:6px; display:flex; gap:14px; align-items:center; transition:.2s; z-index:60; max-width:90vw; }
+  #toast.show{ transform:translate(-50%,0); opacity:1; pointer-events:auto; }
+  #toast button{ background:none; border:none; color:var(--gold); font-weight:bold; cursor:pointer; font-size:13.5px; }
+  .modal-bg{ position:fixed; inset:0; background:rgba(28,27,25,.45); display:flex; align-items:center; justify-content:center; z-index:70; padding:20px; }
+  .modal{ background:var(--paper); border-radius:6px; padding:22px 24px; max-width:480px; width:100%; box-shadow:0 10px 40px rgba(0,0,0,.25); }
+  .modal h3{ margin:0 0 10px; font-weight:normal; font-size:21px; }
+  .modal .sans{ font-size:14px; line-height:1.55; color:var(--sub); }
+  .modal-btns{ display:flex; gap:8px; justify-content:flex-end; margin-top:18px; flex-wrap:wrap; }
+
+  /* Tiles and progress */
+  .tiles{ display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin-bottom:18px; }
+  .tile{ background:var(--paper); border:1px solid var(--line); border-radius:4px; padding:14px 16px; }
+  .tile-v{ font-size:28px; line-height:1.1; }
+  .tile-v small{ font-size:15px; color:var(--sub); }
+  .tile-l{ font-family:var(--sans); font-size:12px; color:var(--sub); margin-top:4px; }
+  .pbar{ height:8px; background:#efe8da; border-radius:4px; overflow:hidden; flex:1; min-width:60px; }
+  .pbar > div{ height:100%; border-radius:4px; background:var(--gold); transition:width .2s; }
+  .area-row{ display:grid; grid-template-columns:170px 1fr 48px; gap:12px; align-items:center; padding:7px 0; font-family:var(--sans); font-size:13.5px; }
+  .area-row .val{ text-align:right; font-variant-numeric:tabular-nums; }
+  .area-row .muted{ color:var(--muted); font-size:12px; }
+  .swatch{ display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:8px; flex:0 0 auto; }
+  button.swatch{ width:20px; height:20px; border:2px solid #fff; box-shadow:0 0 0 1px var(--line); cursor:pointer; margin:6px 4px 0 0; padding:0; }
+
+  /* Goals */
+  .area-head{ display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+  .area-head h3{ margin:0; flex:1; }
+  .area-head .val{ font-family:var(--sans); font-size:12.5px; color:var(--sub); }
+  .goal{ border:1px solid var(--line); border-radius:4px; margin:4px 0; background:#fffdf9; }
+  .goal-head{ display:flex; align-items:center; gap:10px; padding:9px 12px; cursor:pointer; font-family:var(--sans); font-size:14px; }
+  .goal-title{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-family:var(--serif); font-size:15.5px; }
+  .goal.done .goal-title{ text-decoration:line-through; color:var(--muted); }
+  .goal-date{ font-size:12px; color:var(--sub); white-space:nowrap; }
+  .goal-head .pbar{ max-width:120px; }
+  .goal-pct{ width:38px; text-align:right; font-size:12.5px; color:var(--sub); font-variant-numeric:tabular-nums; }
+  .chev{ color:var(--muted); transition:transform .15s; font-size:12px; }
+  .goal.open .chev{ transform:rotate(90deg); }
+  .goal-body{ display:none; padding:4px 14px 14px; border-top:1px solid var(--line); }
+  .goal.open .goal-body{ display:block; }
+  .chips{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:16px; }
+  .chip{ font-family:var(--sans); font-size:12.5px; padding:5px 11px; border-radius:20px; border:1px solid var(--line); background:var(--paper); cursor:pointer; color:var(--ink); display:inline-flex; align-items:center; }
+  .chip.on{ background:var(--ink); color:#fff; border-color:var(--ink); }
+  .chip.habit.on{ background:var(--gold); border-color:var(--gold); }
+
+  /* Planner */
+  .datebar{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:18px; }
+  .datebar input[type=date]{ width:auto; font-family:var(--sans); font-size:13px; }
+  .weekgrid{ display:grid; grid-template-columns:repeat(7,1fr); gap:8px; margin-bottom:18px; }
+  .wday{ background:var(--paper); border:1px solid var(--line); border-radius:4px; padding:10px; min-height:120px; font-family:var(--sans); font-size:12.5px; }
+  .wday.today{ border-color:var(--gold); box-shadow:inset 0 3px 0 var(--gold); }
+  .wday a.dh{ display:block; text-decoration:none; color:var(--ink); margin-bottom:6px; }
+  .wday a.dh b{ display:block; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .wday a.dh span{ font-family:var(--serif); font-size:20px; }
+  .wday .it{ display:flex; gap:6px; align-items:flex-start; margin:4px 0; line-height:1.35; }
+  .wday .it.done span{ text-decoration:line-through; color:var(--muted); }
+  .wday .cnt{ color:var(--muted); margin-top:6px; }
+  .moods{ display:flex; gap:6px; }
+  .moods button{ width:36px; height:36px; border-radius:50%; border:1px solid var(--line); background:var(--paper); cursor:pointer; font-family:var(--sans); font-size:14px; color:var(--sub); }
+  .moods button.on{ background:var(--gold); border-color:var(--gold); color:#fff; }
+  .habit-grid{ display:grid; grid-template-columns:repeat(7,1fr); gap:5px; margin:8px 0 14px; max-width:420px; }
+  .habit-grid .day{ aspect-ratio:1; border:1px solid var(--line); border-radius:3px; display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--sub); cursor:pointer; user-select:none; font-family:var(--sans); }
+  .habit-grid .day.blank{ border:none; cursor:default; }
+  .habit-grid .day.done{ background:var(--gold); color:#fff; border-color:var(--gold); }
+  .habit-grid .day.today{ outline:2px solid var(--ink); outline-offset:1px; }
+  .stat-line{ font-family:var(--sans); font-size:12.5px; color:var(--sub); margin:4px 0 6px; }
+  .stat-line b{ color:var(--ink); font-weight:600; }
+
+  /* Notes */
+  .quickadd{ display:flex; gap:10px; align-items:center; }
+  .quickadd input{ flex:1; font-size:16px; }
+  .notes-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:14px; }
+  .ncard{ background:var(--paper); border:1px solid var(--line); border-radius:4px; overflow:hidden; cursor:pointer; display:flex; flex-direction:column; transition:border-color .15s; }
+  .ncard:hover{ border-color:var(--gold); }
+  .ncard .thumb{ aspect-ratio:16/9; background:var(--accent-bg) center/cover no-repeat; display:flex; align-items:center; justify-content:center; color:var(--gold); font-family:var(--sans); font-size:12px; letter-spacing:.12em; text-transform:uppercase; }
+  .ncard .thumb.small{ aspect-ratio:auto; height:42px; justify-content:flex-start; padding:0 14px; }
+  .ncard .nb{ padding:12px 14px 14px; flex:1; }
+  .ncard h4{ margin:0 0 4px; font-weight:normal; font-size:16.5px; line-height:1.3; }
+  .ncard .nm{ font-family:var(--sans); font-size:11.5px; color:var(--muted); margin-bottom:6px; }
+  .ncard .ex{ font-family:var(--sans); font-size:13px; color:var(--sub); line-height:1.45; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+  .tags{ display:flex; gap:4px; flex-wrap:wrap; margin-top:8px; }
+  .tag{ font-family:var(--sans); font-size:11px; background:var(--accent-bg); color:var(--gold-dark); padding:2px 7px; border-radius:10px; }
+  .status-pill{ font-family:var(--sans); font-size:11px; padding:2px 7px; border-radius:10px; border:1px solid var(--line); color:var(--sub); }
+  .stars button{ background:none; border:none; font-size:20px; color:#d9d2c4; cursor:pointer; padding:0 1px; }
+  .stars button.on{ color:var(--gold); }
+  .md-tabs{ display:flex; gap:12px; margin-bottom:4px; font-family:var(--sans); font-size:12px; }
+  .md-tabs button{ background:none; border:none; padding:2px 0; cursor:pointer; color:var(--muted); border-bottom:2px solid transparent; }
+  .md-tabs button.on{ color:var(--ink); border-bottom-color:var(--gold); }
+  .md{ line-height:1.65; font-size:15.5px; min-height:40px; cursor:text; padding:4px 2px; }
+  .md p{ margin:0 0 10px; }
+  .md ul{ margin:0 0 10px; padding-left:22px; }
+  .md h4, .md h5{ font-family:var(--sans); margin:14px 0 6px; font-size:14px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+  .md blockquote{ margin:0 0 10px; padding:2px 14px; border-left:3px solid var(--gold-light); color:var(--sub); font-style:italic; }
+  .md code{ background:var(--accent-bg); padding:1px 4px; border-radius:3px; font-size:13.5px; }
+  .md .ts{ font-family:var(--sans); font-size:12.5px; background:var(--accent-bg); padding:1px 6px; border-radius:10px; text-decoration:none; }
+  .md-empty{ color:var(--muted); font-style:italic; font-family:var(--sans); font-size:13.5px; }
+  .video{ position:relative; aspect-ratio:16/9; margin:10px 0; background:#000; border-radius:4px; overflow:hidden; }
+  .video iframe{ position:absolute; inset:0; width:100%; height:100%; border:0; }
+  .help{ font-family:var(--sans); font-size:12px; color:var(--muted); margin-top:4px; line-height:1.5; }
+
+  /* Charts */
+  .chart-head{ display:flex; align-items:flex-start; gap:10px; margin-bottom:8px; }
+  .chart-head > div{ flex:1; }
+  .chart-head h3{ margin:0; }
+  .chart-sub{ font-family:var(--sans); font-size:12px; color:var(--sub); margin-top:3px; }
+  .chart-slot{ width:100%; min-height:40px; }
+  svg.chart{ display:block; font-family:var(--sans); overflow:visible; }
+  svg .grid{ stroke:#eee7da; stroke-width:1; }
+  svg .base{ stroke:#cfc6b6; stroke-width:1; }
+  svg .ax{ font-size:11px; fill:var(--sub); }
+  svg .bar{ fill:var(--gold); }
+  svg .bar.cur{ fill:var(--gold-dark); }
+  svg .line{ fill:none; stroke:var(--gold); stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+  svg .pt{ fill:var(--gold); stroke:#fff; stroke-width:2; }
+  svg .target{ stroke:var(--sub); stroke-width:1.5; stroke-dasharray:5 4; }
+  svg .tlabel{ font-size:11px; fill:var(--sub); }
+  svg .xh{ stroke:#bfb6a6; stroke-width:1; }
+  svg rect.lv0{ fill:#f1ebdf; } svg rect.lv1{ fill:#e9d9b8; } svg rect.lv2{ fill:#d6b67c; } svg rect.lv3{ fill:#b8863b; } svg rect.lv4{ fill:#7f5a1f; }
+  svg rect.today{ stroke:var(--ink); stroke-width:1.5; }
+  svg.heat rect[data-date]{ cursor:pointer; }
+  .hscroll{ overflow-x:auto; padding-bottom:4px; }
+  .legend{ display:flex; align-items:center; gap:4px; font-family:var(--sans); font-size:11px; color:var(--sub); margin-top:6px; }
+  .legend i{ display:inline-block; width:11px; height:11px; border-radius:2px; }
+  #tip{ position:fixed; display:none; pointer-events:none; background:var(--ink); color:#fff; font-family:var(--sans); font-size:12.5px; padding:7px 10px; border-radius:4px; z-index:80; line-height:1.45; max-width:260px; box-shadow:0 4px 14px rgba(0,0,0,.2); }
+  #tip b{ color:var(--gold-light); font-weight:600; }
+  table.dtable{ width:100%; border-collapse:collapse; font-family:var(--sans); font-size:13px; }
+  table.dtable th{ text-align:left; color:var(--muted); font-weight:600; font-size:11.5px; text-transform:uppercase; letter-spacing:.05em; border-bottom:1px solid var(--line); padding:6px 8px; }
+  table.dtable td{ border-bottom:1px solid #f0eadf; padding:6px 8px; font-variant-numeric:tabular-nums; }
+  .list-plain{ font-family:var(--sans); font-size:13.5px; }
+  .list-plain .li{ display:flex; gap:10px; padding:6px 0; border-bottom:1px solid #f0eadf; align-items:baseline; }
+  .list-plain .li:last-child{ border-bottom:none; }
+  .list-plain .when{ width:84px; flex:0 0 auto; color:var(--sub); font-size:12.5px; font-variant-numeric:tabular-nums; }
+  .list-plain .when.late{ color:#c0392b; }
+  .list-plain a{ text-decoration:none; color:var(--ink); }
+  .list-plain a:hover{ color:var(--gold-dark); }
+  .res-group{ margin-bottom:22px; }
+  .res-group h3{ font-family:var(--sans); text-transform:uppercase; font-size:12px; letter-spacing:.08em; color:var(--muted); margin:0 0 6px; }
+  .res{ display:block; padding:9px 12px; background:var(--paper); border:1px solid var(--line); border-radius:4px; margin-bottom:6px; text-decoration:none; color:var(--ink); }
+  .res:hover{ border-color:var(--gold); }
+  .res small{ display:block; font-family:var(--sans); font-size:12px; color:var(--sub); margin-top:2px; }
+  mark{ background:var(--gold-light); color:inherit; padding:0 1px; }
+  ol.steps{ font-family:var(--sans); font-size:13.5px; line-height:1.65; padding-left:20px; color:var(--ink); }
+  code{ font-size:12.5px; background:var(--accent-bg); padding:1px 5px; border-radius:3px; }
+
+  @media (max-width:900px){ .weekgrid{ grid-template-columns:repeat(2,1fr); } .grid-3{ grid-template-columns:1fr 1fr; } }
+  @media (max-width:800px){
+    .app{ flex-direction:column; }
+    .topbar{ display:flex; position:sticky; top:0; z-index:20; background:var(--ink); color:#fff; align-items:center; gap:12px; padding:10px 14px; font-family:var(--sans); }
+    .topbar button{ background:none; border:none; color:#fff; font-size:22px; cursor:pointer; line-height:1; }
+    #topTitle{ font-size:15px; flex:1; }
+    nav{ position:fixed; left:0; top:0; height:100vh; z-index:40; transform:translateX(-100%); transition:transform .2s; }
+    nav.open{ transform:none; }
+    .scrim.show{ display:block; position:fixed; inset:0; background:rgba(0,0,0,.35); z-index:35; }
+    main{ padding:20px 16px 70px; }
+    .grid-2, .grid-3{ grid-template-columns:1fr; }
+    .page-title{ font-size:28px; }
+    .area-row{ grid-template-columns:110px 1fr 40px; }
+    .goal-head .pbar, .goal-date{ display:none; }
+  }
+  @media print{
+    nav, .topbar, .toolbar, .add-btn, .x, .handle, .no-print{ display:none !important; }
+    main{ padding:0; max-width:100%; }
+    .card{ break-inside:avoid; }
+    body{ background:#fff; }
+  }
+</style>
+</head>
+<body>
+<div class="topbar"><button id="menuBtn" aria-label="Menu">&#9776;</button><span id="topTitle">Life Planner</span><span id="topSync" class="dot"></span></div>
+<div class="scrim" id="scrim"></div>
+<div class="app">
+  <nav id="nav"></nav>
+  <main id="main"></main>
+</div>
+<div id="toast"></div>
+<div id="tip"></div>
+
+<script>
+"use strict";
+/* =====================================================================
+   Life Planner: one-file personal planner, goal tracker and notebook.
+   Data: localStorage on this device, optionally synced to a private
+   GitHub repository (one JSON file) through the GitHub REST API.
+   ===================================================================== */
+
+/* ---------------- Constants ---------------- */
+const KEY = "lifePlanner.v2", OLD_KEY = "marathonJournalData.v1";
+const TOKEN_KEY = "lifePlanner.ghToken", SYNC_KEY = "lifePlanner.sync";
+const PALETTE = ["#257de0","#f47230","#00b894","#f2a600","#ee7fac","#008a17","#6a4ce2","#ec4647"];
+const DEFAULT_AREAS = ["Career","Research","Financial","Health & Fitness","Relationships","Family","Personal growth"];
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const MON3 = MONTHS.map(m => m.slice(0,3));
+const DOW = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+const REFLECT_TYPES = ["Video","Post","Article","Podcast","Thought","Other"];
+const PRO_TYPES = ["Book","Paper","Article","Course","Talk","Report","Other"];
+const STATUSES = ["To read","Reading","Done"];
+const GOAL_STATUS = [["active","Active"],["done","Done"],["paused","Paused"],["dropped","Dropped"]];
+const QUARTER_NAMES = ["Q1 / January – March","Q2 / April – June","Q3 / July – September","Q4 / October – December"];
+const MSG = {
+  areas: "Most people can give real attention to 5–7 areas at once. Consider hiding (archiving) one you are not working on this year.",
+  goals: "1–3 goals per area keeps them achievable. Consider moving extras to a later quarter, or turning one into a milestone of another goal.",
+  misogi: "A Misogi is one defining, hard challenge for the year. One is ideal and two is the most that stays meaningful. Consider turning the extra ones into regular goals.",
+  adventures: "About one adventure a month (6–12 a year) keeps them special and realistic.",
+  priorities: "Three priorities a day is the sweet spot. Beyond that, put the rest in the to-do list.",
+  habits: "Tracking 3–5 habits at once is sustainable. More tends to dilute focus. Consider archiving one until the others are automatic.",
+  quarter: "Three focuses a quarter (a habit, a skill, something to learn) is usually plenty.",
+  weekGoals: "3–5 weekly goals is a realistic week.",
+  monthGoals: "3–5 goals a month keeps the month focused."
+};
+
+/* ---------------- Small helpers ---------------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2, "0");
+const clone = o => JSON.parse(JSON.stringify(o));
+function debounce(fn, ms){ let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+function h(html){ const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; }
+function el(tag, attrs = {}, ...kids){
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})){
+    if (v == null || v === false) continue;
+    if (k === "class") e.className = v;
+    else if (k === "html") e.innerHTML = v;
+    else if (k === "style") e.style.cssText = v;
+    else if (k.startsWith("on")) e[k.toLowerCase()] = v;
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat()){ if (c == null || c === false) continue; e.append(c.nodeType ? c : document.createTextNode(String(c))); }
+  return e;
+}
+const fmtNum = v => v == null || isNaN(v) ? "–" : (Number.isInteger(v) ? String(v) : String(+(+v).toFixed(2)));
+
+/* Dates are local "YYYY-MM-DD" strings */
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseYmd = s => { const [a,b,c] = s.split("-").map(Number); return new Date(a, (b||1)-1, c||1); };
+const addDays = (s, n) => { const d = parseYmd(s); d.setDate(d.getDate()+n); return ymd(d); };
+const todayStr = () => ymd(new Date());
+const mondayOf = s => { const d = parseYmd(s); d.setDate(d.getDate() - (d.getDay()+6)%7); return ymd(d); };
+const daysIn = (y, m) => new Date(y, m+1, 0).getDate();
+const fmtDate = (s, o = {day:"numeric", month:"short", year:"numeric"}) => s ? parseYmd(s).toLocaleDateString("en-GB", o) : "";
+const fmtShort = s => fmtDate(s, {day:"numeric", month:"short"});
+function isoWeek(s){ const d = parseYmd(s); d.setDate(d.getDate()+3-(d.getDay()+6)%7); const w1 = new Date(d.getFullYear(),0,4); return 1+Math.round(((d-w1)/864e5-3+(w1.getDay()+6)%7)/7); }
+const monthKey = s => s.slice(0,7);
+const addMonths = (key, n) => { const [y,m] = key.split("-").map(Number); const d = new Date(y, m-1+n, 1); return `${d.getFullYear()}-${pad(d.getMonth()+1)}`; };
+
+/* ---------------- State ---------------- */
+function fresh(){
+  return {
+    v:2, updatedAt:0,
+    meta:{ name:"", year:new Date().getFullYear(), created:Date.now() },
+    areas: DEFAULT_AREAS.map((n,i) => ({ id:uid(), name:n, color:PALETTE[i], archived:false })),
+    goals:[], misogis:[], adventures:[], quarters:{}, habits:[], metrics:[],
+    days:{}, weeks:{}, months:{}, yearEnd:{}, notes:[]
+  };
+}
+function normalize(s){
+  const d = fresh();
+  for (const k in d) if (s[k] === undefined) s[k] = d[k];
+  s.meta = Object.assign(d.meta, s.meta || {});
+  s.meta.year = parseInt(s.meta.year) || new Date().getFullYear();
+  return s;
+}
+function load(){ try { const raw = localStorage.getItem(KEY); if (raw) return normalize(JSON.parse(raw)); } catch(e){ console.error(e); } return fresh(); }
+let state = load();
+let sync = Object.assign({ owner:"", repo:"planner-data", path:"data.json", sha:null, dirty:false, lastSync:0, auto:true },
+  JSON.parse(localStorage.getItem(SYNC_KEY) || "{}"));
+if (!sync.owner && /\.github\.io$/.test(location.hostname)) sync.owner = location.hostname.split(".")[0];
+const saveSync = () => localStorage.setItem(SYNC_KEY, JSON.stringify(sync));
+
+let persistTimer = null;
+function save(){
+  state.updatedAt = Date.now();
+  sync.dirty = true;
+  clearTimeout(persistTimer);
+  persistTimer = setTimeout(persist, 250);
+  scheduleSync();
+}
+function persist(){
+  clearTimeout(persistTimer); persistTimer = null;
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state)); saveSync();
+    const s = $("#saveInd"); if (s) s.textContent = "Saved on this device " + new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"});
+  } catch(e){ toast("Could not save locally: " + e.message); }
+}
+window.addEventListener("pagehide", () => { if (persistTimer) persist(); });
+
+/* Lookups */
+const Y = () => state.meta.year;
+const activeAreas = () => state.areas.filter(a => !a.archived);
+const areaById = id => state.areas.find(a => a.id === id);
+const areaColor = id => (areaById(id) || {}).color || "#b9b0a2";
+const yearGoals = (y = Y()) => state.goals.filter(g => g.year == y);
+const activeHabits = () => state.habits.filter(h => !h.archived);
+function gp(g){
+  if (g.status === "done") return 100;
+  const ms = (g.milestones || []).filter(m => (m.text || "").trim());
+  if (ms.length) return Math.round(ms.filter(m => m.done).length / ms.length * 100);
+  return Math.max(0, Math.min(100, +g.progress || 0));
+}
+function nextColor(S = state){
+  const used = S.areas.filter(a => !a.archived).map(a => a.color);
+  return PALETTE.find(c => !used.includes(c)) || PALETTE[S.areas.length % PALETTE.length];
+}
+function dayObj(d){ return state.days[d] || (state.days[d] = { priorities:[], todos:[], blocks:[], journal:"", grateful:"", mood:null }); }
+function weekObj(m){ return state.weeks[m] || (state.weeks[m] = { goals:[], decisions:[], space:"", review:{ wins:"", lessons:"", next:"" } }); }
+function monthObj(k){ return state.months[k] || (state.months[k] = { focus:"", goals:[], review:{ moved:"", change:"", carry:"" }, notes:"" }); }
+function goalOptions(){
+  const opts = [["", "Link to a goal…"]];
+  yearGoals().filter(g => (g.title||"").trim()).forEach(g => opts.push([g.id, ((areaById(g.areaId)||{}).name || "Goal") + ": " + g.title]));
+  return opts;
+}
+function weekStats(mon){
+  let t = 0, d = 0;
+  for (let i = 0; i < 7; i++){
+    const day = state.days[addDays(mon, i)]; if (!day) continue;
+    for (const it of [...day.priorities, ...day.todos]){ if (it.moved || !(it.text||"").trim()) continue; t++; if (it.done) d++; }
+  }
+  const w = state.weeks[mon];
+  if (w) for (const it of w.goals){ if (!(it.text||"").trim()) continue; t++; if (it.done) d++; }
+  return { t, d, rate: t ? Math.round(d / t * 100) : null };
+}
+function streaks(hb){
+  const dates = Object.keys(hb.log || {}).filter(k => hb.log[k]).sort();
+  let best = 0, run = 0, prev = null;
+  for (const s of dates){ run = (prev && addDays(prev, 1) === s) ? run + 1 : 1; best = Math.max(best, run); prev = s; }
+  let cur = 0, d = todayStr();
+  if (!hb.log[d]) d = addDays(d, -1);
+  while (hb.log[d]){ cur++; d = addDays(d, -1); }
+  return { cur, best, total: dates.length };
+}
+
+/* ---------------- Bound inputs ---------------- */
+function tIn(obj, key, ph = "", o = {}){
+  const e = el("input", { type:o.type || "text", placeholder:ph, class:o.cls, step:o.step });
+  e.value = obj[key] ?? "";
+  e.addEventListener("input", () => {
+    obj[key] = o.type === "number" ? (e.value === "" ? null : parseFloat(e.value)) : e.value;
+    save(); o.on && o.on(obj[key]);
+  });
+  return e;
+}
+function tArea(obj, key, ph = "", o = {}){
+  const e = el("textarea", { placeholder:ph, class:o.cls, rows:o.rows || 2 });
+  e.value = obj[key] ?? "";
+  const fit = () => { e.style.height = "auto"; e.style.height = Math.max(e.scrollHeight + 2, o.min || 60) + "px"; };
+  e.addEventListener("input", () => { obj[key] = e.value; save(); fit(); o.on && o.on(e.value); });
+  requestAnimationFrame(fit);
+  return e;
+}
+function cBox(obj, key, on){
+  const e = el("input", { type:"checkbox" }); e.checked = !!obj[key];
+  e.onchange = () => { obj[key] = e.checked; save(); on && on(e.checked); };
+  return e;
+}
+function sel(obj, key, opts, on, cls){
+  const e = el("select", { class:cls });
+  opts.forEach(([v, l]) => e.append(el("option", { value:v }, l)));
+  e.value = obj[key] ?? ""; if (e.selectedIndex < 0) e.selectedIndex = 0;
+  e.onchange = () => { obj[key] = e.value; save(); on && on(e.value); };
+  return e;
+}
+const field = (label, ...inputs) => el("div", { class:"field" }, el("label", { class:"field-label" }, label), ...inputs);
+const card = (title, ...kids) => el("div", { class:"card" }, title ? el("h3", {}, title) : null, ...kids);
+const pbar = (pct, color) => el("div", { class:"pbar" }, el("div", { style:`width:${pct}%;${color ? "background:" + color : ""}` }));
+function pageHeader(kicker, title, sub){
+  return el("div", {}, el("div", { class:"page-kicker" }, kicker), el("h2", { class:"page-title" }, title),
+    sub ? el("div", { class:"page-sub" }, sub) : null, el("div", { class:"rule" }));
+}
+function checkRow(item, ph, on, ...extra){
+  const row = el("div", { class:"crow" + (item.done ? " done" : "") + (item.moved ? " moved" : "") });
+  row.append(cBox(item, "done", v => { row.classList.toggle("done", v); on && on(v); }), tIn(item, "text", ph), ...extra);
+  if (item.moved) row.append(el("span", { class:"tag-moved", title:"Moved to a later day" }, "→ moved"));
+  return row;
+}
+
+/* ---------------- Dynamic list editor (add / remove with undo / drag to reorder) ---------------- */
+let dragItem = null, dragArr = null;
+function listEditor(o){
+  const { arr, filter, create, render:rowFn, addLabel = "+ Add", limit, limitMsg, empty, onChange, count, cls = "" } = o;
+  const wrap = el("div", { class:"list " + cls }), body = el("div", { class:"list-body" });
+  const hint = el("div", { class:"hint", hidden:true }), add = el("button", { class:"add-btn" }, addLabel);
+  const items = () => filter ? arr.filter(filter) : arr;
+  const changed = () => onChange && onChange();
+  function draw(){
+    body.innerHTML = "";
+    const list = items();
+    if (!list.length && empty) body.append(el("div", { class:"empty" }, empty));
+    list.forEach(item => {
+      const handle = el("span", { class:"handle", title:"Drag to reorder" }, "⠿");
+      const x = el("button", { class:"x", title:"Remove" }, "×");
+      const row = el("div", { class:"lrow" }, handle, el("div", { class:"lrow-main" }, rowFn(item, draw)), x);
+      x.onclick = () => { withUndo(() => arr.splice(arr.indexOf(item), 1)); draw(); changed(); };
+      handle.onpointerdown = () => { row.draggable = true; };
+      handle.onpointerup = () => { row.draggable = false; };
+      row.ondragstart = e => { dragItem = item; dragArr = arr; row.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", ""); } catch(_){} };
+      row.ondragend = () => { row.draggable = false; row.classList.remove("dragging"); dragItem = null; };
+      row.ondragover = e => { if (dragArr === arr && dragItem && dragItem !== item){ e.preventDefault(); row.classList.add("over"); } };
+      row.ondragleave = () => row.classList.remove("over");
+      row.ondrop = e => {
+        e.preventDefault(); row.classList.remove("over");
+        if (dragArr !== arr || !dragItem || dragItem === item) return;
+        const from = arr.indexOf(dragItem), to0 = arr.indexOf(item);
+        arr.splice(from, 1);
+        const to = arr.indexOf(item);
+        arr.splice(from < to0 ? to + 1 : to, 0, dragItem);
+        save(); draw(); changed();
+      };
+      body.append(row);
+    });
+    const n = count ? count() : list.length;
+    if (limit != null && n > limit){ hint.hidden = false; hint.textContent = limitMsg || `You have ${n}; ${limit} or fewer is recommended.`; }
+    else hint.hidden = true;
+    queueCharts();
+  }
+  add.onclick = () => {
+    const it = create(); arr.push(it); save(); draw(); changed();
+    const rows = body.querySelectorAll(".lrow"); const last = rows[rows.length - 1];
+    const f = last && last.querySelector("input[type=text],textarea"); f && f.focus();
+  };
+  wrap.append(body, hint, add); draw();
+  return wrap;
+}
+
+/* ---------------- Toast, undo, modal ---------------- */
+function toast(msg, action){
+  const t = $("#toast"); t.innerHTML = "";
+  t.append(el("span", {}, msg));
+  if (action) t.append(el("button", { onclick:() => { action.fn(); t.classList.remove("show"); } }, action.label));
+  t.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), action ? 7000 : 2600);
+}
+function withUndo(fn, msg = "Removed"){
+  const snap = JSON.stringify(state);
+  fn(); save();
+  toast(msg, { label:"Undo", fn:() => { state = normalize(JSON.parse(snap)); save(); render(); } });
+}
+function modal(title, body, buttons){
+  const bg = el("div", { class:"modal-bg" });
+  const close = () => bg.remove();
+  const box = el("div", { class:"modal" }, el("h3", {}, title),
+    typeof body === "string" ? el("div", { class:"sans", html:body }) : body,
+    el("div", { class:"modal-btns" }, ...buttons.map(b => el("button", { class:"btn " + (b.cls || ""), onclick:() => { if (b.fn && b.fn() === false) return; close(); } }, b.label))));
+  bg.append(box); bg.onclick = e => { if (e.target === bg) close(); };
+  document.body.append(bg);
+  return close;
+}
+
+/* ---------------- Charts (plain SVG) ---------------- */
+let chartsQueued = false;
+function queueCharts(){ if (chartsQueued) return; chartsQueued = true; requestAnimationFrame(() => { chartsQueued = false; drawCharts(); }); }
+function chartSlot(draw){ const d = el("div", { class:"chart-slot" }); d._draw = draw; return d; }
+function drawCharts(){
+  $$(".chart-slot").forEach(s => {
+    if (!s.isConnected || s.hidden) return;
+    const w = Math.max(240, s.clientWidth || 600);
+    if (s._w === w && s.childElementCount) return;
+    s._w = w; s.innerHTML = "";
+    const out = s._draw(w); if (out) s.append(out);
+  });
+}
+function redrawAllCharts(){ $$(".chart-slot").forEach(s => s._w = 0); drawCharts(); }
+window.addEventListener("resize", debounce(redrawAllCharts, 150));
+function makeTable(headers, rows){
+  return el("table", { class:"dtable" }, el("thead", {}, el("tr", {}, ...headers.map(x => el("th", {}, x)))),
+    el("tbody", {}, ...rows.map(r => el("tr", {}, ...r.map(x => el("td", {}, x))))));
+}
+function chartCard(title, sub, draw, table){
+  const slot = chartSlot(draw);
+  const tbl = el("div", { hidden:true });
+  const head = el("div", { class:"chart-head" }, el("div", {}, el("h3", {}, title), sub ? el("div", { class:"chart-sub" }, sub) : null));
+  if (table){
+    let showing = false;
+    const b = el("button", { class:"linkbtn" }, "Show table");
+    b.onclick = () => {
+      showing = !showing; tbl.hidden = !showing; slot.hidden = showing; b.textContent = showing ? "Show chart" : "Show table";
+      if (showing){ tbl.innerHTML = ""; const [hd, rows] = table(); tbl.append(rows.length ? makeTable(hd, rows) : el("div", { class:"empty" }, "No data yet.")); }
+      else { slot._w = 0; drawCharts(); }
+    };
+    head.append(b);
+  }
+  return el("div", { class:"card" }, head, slot, tbl);
+}
+function showTip(e, html){
+  const t = $("#tip"); t.innerHTML = html; t.style.display = "block";
+  const w = t.offsetWidth, hh = t.offsetHeight;
+  let x = e.clientX + 14, y = e.clientY + 14;
+  if (x + w > innerWidth - 8) x = e.clientX - w - 14;
+  if (y + hh > innerHeight - 8) y = e.clientY - hh - 12;
+  t.style.left = Math.max(4, x) + "px"; t.style.top = Math.max(4, y) + "px";
+}
+const hideTip = () => { $("#tip").style.display = "none"; };
+function bindTips(node){
+  node.addEventListener("pointermove", e => { const t = e.target.closest("[data-tip]"); t ? showTip(e, t.getAttribute("data-tip")) : hideTip(); });
+  node.addEventListener("pointerleave", hideTip);
+}
+function niceStep(range, n){ const raw = range / n || 1, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p; }
+const roundTop = (x, y, w, hgt, r) => `M${x},${y+hgt}V${y+r}Q${x},${y} ${x+r},${y}H${x+w-r}Q${x+w},${y} ${x+w},${y+r}V${y+hgt}Z`;
+
+/* Vertical bars: data [{label, value, tip, cur}] */
+function barChart(w, data, o = {}){
+  const H = o.height || 170, L = 34, R = 6, T = 10, B = 22, iw = w - L - R, ih = H - T - B;
+  const max = o.max ?? Math.max(1, ...data.map(d => d.value || 0));
+  const step = niceStep(max, 4), top = o.max ?? Math.ceil(max / step) * step;
+  const n = data.length, slot = iw / n, bw = Math.max(3, Math.min(30, slot - 4));
+  let s = `<svg width="${w}" height="${H}" class="chart" role="img">`;
+  for (let v = 0; v <= top + 1e-9; v += (o.max ? o.max / 4 : step)){
+    const y = T + ih - ih * v / top;
+    s += `<line x1="${L}" x2="${w-R}" y1="${y}" y2="${y}" class="${v === 0 ? "base" : "grid"}"/><text x="${L-6}" y="${y+3.5}" class="ax" text-anchor="end">${fmtNum(v)}${o.unit || ""}</text>`;
+  }
+  const every = Math.ceil(n / Math.max(1, Math.floor(iw / 38)));
+  data.forEach((d, i) => {
+    const x = L + slot * i + (slot - bw) / 2, bh = top ? ih * (d.value || 0) / top : 0, y = T + ih - bh;
+    if (bh > 0.5) s += `<path d="${roundTop(x, y, bw, bh, Math.min(4, bw / 2, bh))}" class="bar${d.cur ? " cur" : ""}"/>`;
+    s += `<rect x="${L + slot * i}" y="${T}" width="${slot}" height="${ih}" fill="transparent" data-tip="${esc(d.tip)}"/>`;
+    if (i % every === 0) s += `<text x="${x + bw / 2}" y="${H - 6}" class="ax" text-anchor="middle">${esc(d.label)}</text>`;
+  });
+  const svg = h(s + "</svg>"); bindTips(svg); return svg;
+}
+
+/* Line over time: pts [{date, value}] sorted */
+function lineChart(w, pts, o = {}){
+  if (!pts.length) return el("div", { class:"empty" }, o.empty || "No entries yet.");
+  const H = o.height || 190, L = 42, R = 14, T = 14, B = 24, iw = w - L - R, ih = H - T - B;
+  const ts = pts.map(p => parseYmd(p.date).getTime());
+  let t0 = Math.min(...ts), t1 = Math.max(...ts); if (t0 === t1){ t0 -= 3 * 864e5; t1 += 3 * 864e5; }
+  let lo, hi;
+  if (o.min != null){ lo = o.min; hi = o.max; }
+  else {
+    const vals = pts.map(p => p.value).concat(o.target != null ? [o.target] : []);
+    lo = Math.min(...vals); hi = Math.max(...vals); if (lo === hi){ lo -= 1; hi += 1; }
+    const st = niceStep(hi - lo, 4); lo = Math.floor(lo / st) * st; hi = Math.ceil(hi / st) * st;
+  }
+  const X = t => L + iw * (t - t0) / (t1 - t0), Yp = v => T + ih - ih * (v - lo) / (hi - lo);
+  const unit = o.unit ? " " + o.unit : "";
+  let s = `<svg width="${w}" height="${H}" class="chart" role="img">`;
+  const st = o.min != null ? 1 : niceStep(hi - lo, 4);
+  for (let v = lo; v <= hi + 1e-9; v += st){ const y = Yp(v); s += `<line x1="${L}" x2="${w-R}" y1="${y}" y2="${y}" class="grid"/><text x="${L-6}" y="${y+3.5}" class="ax" text-anchor="end">${fmtNum(+v.toFixed(6))}</text>`; }
+  s += `<text x="${L}" y="${H-6}" class="ax">${fmtShort(pts[0].date)}</text>`;
+  if (pts.length > 1) s += `<text x="${w-R}" y="${H-6}" class="ax" text-anchor="end">${fmtShort(pts[pts.length-1].date)}</text>`;
+  if (o.target != null && o.target >= lo && o.target <= hi){
+    const y = Yp(o.target);
+    s += `<line x1="${L}" x2="${w-R}" y1="${y}" y2="${y}" class="target"/><text x="${w-R}" y="${y-5}" class="tlabel" text-anchor="end">Target ${fmtNum(o.target)}${esc(unit)}</text>`;
+  }
+  const d = pts.map((p, i) => (i ? "L" : "M") + X(ts[i]).toFixed(1) + "," + Yp(p.value).toFixed(1)).join("");
+  s += `<path d="${d}" class="line"/>`;
+  if (pts.length <= 45) pts.forEach((p, i) => { s += `<circle cx="${X(ts[i])}" cy="${Yp(p.value)}" r="4" class="pt"/>`; });
+  else { const i = pts.length - 1; s += `<circle cx="${X(ts[i])}" cy="${Yp(pts[i].value)}" r="4" class="pt"/>`; }
+  s += `<g class="hov" style="display:none"><line class="xh" y1="${T}" y2="${T+ih}"/><circle r="5" class="pt"/></g>`;
+  s += `<rect class="ov" x="${L}" y="${T}" width="${iw}" height="${ih}" fill="transparent"/></svg>`;
+  const svg = h(s), g = svg.querySelector(".hov"), ov = svg.querySelector(".ov");
+  ov.addEventListener("pointermove", e => {
+    const r = svg.getBoundingClientRect(), mx = e.clientX - r.left;
+    let bi = 0, bd = Infinity; ts.forEach((t, i) => { const dd = Math.abs(X(t) - mx); if (dd < bd){ bd = dd; bi = i; } });
+    const px = X(ts[bi]), py = Yp(pts[bi].value);
+    g.style.display = ""; g.querySelector("line").setAttribute("x1", px); g.querySelector("line").setAttribute("x2", px);
+    g.querySelector("circle").setAttribute("cx", px); g.querySelector("circle").setAttribute("cy", py);
+    showTip(e, `${fmtDate(pts[bi].date)}<br><b>${o.fmt ? o.fmt(pts[bi].value) : fmtNum(pts[bi].value) + esc(unit)}</b>`);
+  });
+  ov.addEventListener("pointerleave", () => { g.style.display = "none"; hideTip(); });
+  return svg;
+}
+
+/* Year heatmap: levelFn(date) -> {level 0..4, tip} */
+function heatmap(w, year, levelFn, onClick, legend = true){
+  const start = parseYmd(mondayOf(`${year}-01-01`)), end = new Date(year, 11, 31);
+  const cols = Math.floor(Math.round((end - start) / 864e5) / 7) + 1;
+  const left = 30, top = 16, cell = Math.max(9, Math.min(15, Math.floor((w - left) / cols) - 2)), step = cell + 2;
+  const W = left + cols * step, H = top + 7 * step, today = todayStr();
+  let s = `<svg width="${W}" height="${H}" class="chart heat" role="img">`;
+  ["Mon","","Wed","","Fri","",""].forEach((l, i) => { if (l) s += `<text x="${left-6}" y="${top + i*step + cell - 1}" class="ax" text-anchor="end">${l}</text>`; });
+  let lastM = -1;
+  for (let d = new Date(year, 0, 1); d <= end; d.setDate(d.getDate() + 1)){
+    const ds = ymd(d), col = Math.floor(Math.round((d - start) / 864e5) / 7), row = (d.getDay() + 6) % 7;
+    if (d.getMonth() !== lastM){ lastM = d.getMonth(); s += `<text x="${left + col*step}" y="${top-5}" class="ax">${MON3[lastM]}</text>`; }
+    const r = levelFn(ds);
+    s += `<rect x="${left + col*step}" y="${top + row*step}" width="${cell}" height="${cell}" rx="2" class="lv${r.level}${ds === today ? " today" : ""}" data-date="${ds}" data-tip="${esc(r.tip)}"/>`;
+  }
+  const svg = h(s + "</svg>"); bindTips(svg);
+  if (onClick) svg.addEventListener("click", e => { const r = e.target.closest("rect[data-date]"); if (r) onClick(r.getAttribute("data-date"), r); });
+  const wrap = el("div", {}, el("div", { class:"hscroll" }, svg));
+  if (legend) wrap.append(el("div", { class:"legend" }, "Less", ...[0,1,2,3,4].map(i => el("i", { style:`background:${["#f1ebdf","#e9d9b8","#d6b67c","#b8863b","#7f5a1f"][i]}` })), "More"));
+  return wrap;
+}
+
+/* ---------------- Markdown-lite for notes ---------------- */
+function inlineMd(s, url){
+  s = s.replace(/`([^`]+)`/g, "<code>$1</code>")
+       .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+       .replace(/(^|[^*])\*([^*\s][^*]*?)\*/g, "$1<em>$2</em>")
+       .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+       .replace(/(^|[\s(])(https?:\/\/[^\s<]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+  const yt = ytId(url || "");
+  s = s.replace(/\[(\d{1,2}):(\d{2})(?::(\d{2}))?\]/g, (m, a, b, c) => {
+    if (!yt) return m;
+    const sec = c ? (+a) * 3600 + (+b) * 60 + (+c) : (+a) * 60 + (+b);
+    return `<a class="ts" href="https://www.youtube.com/watch?v=${yt}&amp;t=${sec}s" target="_blank" rel="noopener">▶ ${m.slice(1, -1)}</a>`;
+  });
+  return s;
+}
+function md(src, url){
+  const lines = esc(src || "").split(/\r?\n/);
+  let out = "", list = false, para = [];
+  const flush = () => { if (para.length){ out += "<p>" + para.join("<br>") + "</p>"; para = []; } };
+  const endList = () => { if (list){ out += "</ul>"; list = false; } };
+  for (const raw of lines){
+    const line = raw.trimEnd();
+    let m;
+    if (!line.trim()){ flush(); endList(); continue; }
+    if ((m = line.match(/^\s*[-*]\s+(.*)$/))){
+      flush(); if (!list){ out += "<ul>"; list = true; }
+      let t = m[1].replace(/^\[x\]\s*/i, "☑ ").replace(/^\[ \]\s*/, "☐ ");
+      out += "<li>" + inlineMd(t, url) + "</li>"; continue;
+    }
+    endList();
+    if ((m = line.match(/^(#{1,3})\s+(.*)$/))){ flush(); out += "<h4>" + inlineMd(m[2], url) + "</h4>"; continue; }
+    if ((m = line.match(/^&gt;\s?(.*)$/))){ flush(); out += "<blockquote>" + inlineMd(m[1], url) + "</blockquote>"; continue; }
+    para.push(inlineMd(line, url));
+  }
+  flush(); endList();
+  return out;
+}
+function mdEditor(obj, key, ph, url){
+  const wrap = el("div", {});
+  const view = el("div", { class:"md" }), ta = tArea(obj, key, ph, { min:110 });
+  const bW = el("button", {}, "Write"), bP = el("button", {}, "Preview");
+  const set = mode => {
+    const preview = mode === "preview";
+    bW.classList.toggle("on", !preview); bP.classList.toggle("on", preview);
+    ta.hidden = preview; view.hidden = !preview;
+    if (preview) view.innerHTML = (obj[key] || "").trim() ? md(obj[key], typeof url === "function" ? url() : url) : `<span class="md-empty">${esc(ph)}</span>`;
+    else { ta.focus(); ta.dispatchEvent(new Event("autosize")); requestAnimationFrame(() => { ta.style.height = "auto"; ta.style.height = Math.max(ta.scrollHeight + 2, 110) + "px"; }); }
+  };
+  bW.onclick = () => set("write"); bP.onclick = () => set("preview");
+  view.onclick = e => { if (!e.target.closest("a")) set("write"); };
+  wrap.append(el("div", { class:"md-tabs" }, bW, bP), ta, view);
+  (obj[key] || "").trim() ? set("preview") : (bW.classList.add("on"), view.hidden = true);
+  return wrap;
+}
+
+/* ---------------- Notes helpers ---------------- */
+function ytId(url){ const m = String(url || "").match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/); return m ? m[1] : null; }
+function hostOf(url){ try { return new URL(url).hostname.replace(/^www\./, ""); } catch(e){ return ""; } }
+function detectType(url, kind){
+  const u = (url || "").toLowerCase();
+  if (!u) return kind === "pro" ? "Book" : "Thought";
+  if (/youtube\.com|youtu\.be|vimeo\.com|ted\.com\/talks/.test(u)) return kind === "pro" && /ted\.com/.test(u) ? "Talk" : "Video";
+  if (/spotify\.com\/episode|podcasts\.apple|overcast|pocketcasts/.test(u)) return "Podcast";
+  if (/doi\.org|arxiv\.org|ssrn|sciencedirect|springer|ieee|acm\.org|pubmed|ncbi\.nlm|researchgate|nature\.com|wiley|tandfonline|sagepub|jstor|semanticscholar|openreview|\.pdf($|\?)/.test(u)) return kind === "pro" ? "Paper" : "Article";
+  if (/twitter\.com|x\.com|linkedin\.com|instagram\.com|threads\.net|reddit\.com|facebook\.com|tiktok\.com|bsky\.app/.test(u)) return "Post";
+  if (/goodreads|amazon\.|books\.google|bookshop/.test(u)) return kind === "pro" ? "Book" : "Other";
+  if (/coursera|udemy|edx\.org|khanacademy|udacity/.test(u)) return kind === "pro" ? "Course" : "Other";
+  return "Article";
+}
+function newNote(kind, url = ""){
+  url = url.trim();
+  if (url && !/^https?:\/\//i.test(url) && /^10\.\d{4,}\//.test(url)) url = "https://doi.org/" + url;
+  else if (url && !/^https?:\/\//i.test(url) && /\.[a-z]{2,}/i.test(url)) url = "https://" + url;
+  const n = { id:uid(), kind, type:detectType(url, kind), title:"", url, authors:"", pubYear:"", status:kind === "pro" ? "To read" : "",
+    rating:0, tags:[], summary:"", thoughts:"", quotes:"", goalId:"", created:Date.now(), updated:Date.now() };
+  state.notes.unshift(n); save(); location.hash = "#/note/" + n.id;
+}
+const noteTitle = n => (n.title || "").trim() || hostOf(n.url) || "Untitled note";
+
+/* ---------------- Routing and navigation ---------------- */
+function route(){ const p = location.hash.replace(/^#\/?/, "").split("/"); return { page:p[0] || "dashboard", arg:decodeURIComponent(p[1] || "") }; }
+const NAV = [
+  ["Overview", [["dashboard","Dashboard"]]],
+  ["Plan", [["today","Today"],["week","This week"],["month","Month"],["goals","Goals"],["habits","Habits"],["trackers","Trackers"]]],
+  ["Year", [["misogi","Misogi"],["adventures","Adventures"],["quarters","Quarters"],["yearend","Year-end review"]]],
+  ["Notes", [["reflections","Reflections"],["library","Professional"]]],
+  ["", [["settings","Settings & sync"]]]
+];
+function activeNav(r){
+  if (r.page === "note"){ const n = state.notes.find(x => x.id === r.arg); return n && n.kind === "pro" ? "library" : "reflections"; }
+  if (r.page === "day") return "today";
+  return r.page;
+}
+function renderNav(){
+  const r = route(), nav = $("#nav"), act = activeNav(r);
+  nav.innerHTML = "";
+  const shift = n => { state.meta.year += n; save(); render(); toast(`Showing ${state.meta.year}`); };
+  nav.append(el("div", { class:"brand" },
+    el("div", { class:"kicker" }, state.meta.name ? `${state.meta.name}'s planner` : "Life Planner"),
+    el("div", { class:"yr" }, el("button", { title:"Previous year", onclick:() => shift(-1) }, "‹"), el("h1", {}, String(state.meta.year)), el("button", { title:"Next year", onclick:() => shift(1) }, "›"))));
+  const s = el("input", { type:"search", placeholder:"Search everything…  (Enter)" });
+  if (r.page === "search") s.value = r.arg;
+  s.onkeydown = e => { if (e.key === "Enter") location.hash = "#/search/" + encodeURIComponent(s.value); };
+  nav.append(el("div", { class:"navsearch" }, s));
+  NAV.forEach(([g, items]) => {
+    if (g) nav.append(el("div", { class:"group-label" }, g)); else nav.append(el("div", { style:"height:14px" }));
+    items.forEach(([id, label]) => nav.append(el("a", { class:"nav-item" + (act === id ? " active" : ""), href:"#/" + id }, label)));
+  });
+  nav.append(el("div", { class:"nav-foot" }, el("div", { id:"syncLine" }), el("div", { id:"saveInd" })));
+  updateSyncLine();
+}
+const closeNav = () => { $("#nav").classList.remove("open"); $("#scrim").classList.remove("show"); };
+$("#menuBtn").onclick = () => { $("#nav").classList.add("open"); $("#scrim").classList.add("show"); };
+$("#scrim").onclick = closeNav;
+
+const PAGES = {
+  dashboard:pDashboard, today:pDay, day:pDay, week:pWeek, month:pMonth, goals:pGoals, habits:pHabits, trackers:pTrackers,
+  misogi:pMisogi, adventures:pAdventures, quarters:pQuarters, yearend:pYearEnd,
+  reflections:m => pNotes(m, "reflection"), library:m => pNotes(m, "pro"), note:pNote, search:pSearch, settings:pSettings
+};
+function render(){
+  renderNav();
+  const r = route(), main = $("#main");
+  main.innerHTML = "";
+  (PAGES[r.page] || pDashboard)(main, r);
+  const label = $(".nav-item.active"); $("#topTitle").textContent = label ? label.textContent : "Life Planner";
+  hideTip(); redrawAllCharts();
+}
+window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); closeNav(); });
+
+/* =====================================================================
+   PAGES
+   ===================================================================== */
+
+/* ---------------- Dashboard ---------------- */
+function greeting(){
+  const hr = new Date().getHours(), part = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
+  return `${part}${state.meta.name ? ", " + state.meta.name : ""}. Today is ${new Date().toLocaleDateString("en-GB", { weekday:"long", day:"numeric", month:"long" })}.`;
+}
+function tile(v, label){ return el("div", { class:"tile" }, el("div", { class:"tile-v", html:v }), el("div", { class:"tile-l" }, label)); }
+function upcomingItems(days = 45){
+  const today = todayStr(), lim = addDays(today, days), out = [];
+  const push = (date, text, href) => { if (date && date <= lim) out.push({ date, text, href, late:date < today }); };
+  yearGoals().forEach(g => {
+    if (g.status === "done" || g.status === "dropped") return;
+    push(g.target, `Goal: ${g.title || "Untitled"}`, "#/goals");
+    (g.milestones || []).forEach(m => { if (!m.done && (m.text||"").trim()) push(m.due, `${m.text} (${g.title || "goal"})`, "#/goals"); });
+  });
+  state.misogis.filter(m => m.year == Y()).forEach(m => (m.milestones || []).forEach(ms => { if (!ms.done && (ms.text||"").trim()) push(ms.due, `Misogi: ${ms.text}`, "#/misogi"); }));
+  Object.entries(state.months).forEach(([k, mo]) => (mo.goals || []).forEach(g => { if (!g.done && (g.text||"").trim()) push(g.due, g.text, "#/month/" + k); }));
+  state.adventures.filter(a => !a.done && a.date && a.year == Y()).forEach(a => push(a.date, `Adventure: ${a.title || a.with || "untitled"}`, "#/adventures"));
+  return out.sort((a, b) => a.date < b.date ? -1 : 1).slice(0, 10);
+}
+function pDashboard(main){
+  const y = Y(), goals = yearGoals(y).filter(g => g.status !== "dropped"), today = todayStr();
+  main.append(pageHeader("Overview", `${y} at a glance`, greeting()));
+  const done = goals.filter(g => g.status === "done").length;
+  const avg = goals.length ? Math.round(goals.reduce((s, g) => s + gp(g), 0) / goals.length) : 0;
+  const ws = weekStats(mondayOf(today));
+  const ah = activeHabits(), hDone = ah.filter(hb => hb.log[today]).length;
+  const notesM = state.notes.filter(n => ymd(new Date(n.created)).slice(0, 7) === today.slice(0, 7)).length;
+  main.append(el("div", { class:"tiles" },
+    tile(`${avg}<small>%</small>`, `Average goal progress in ${y}`),
+    tile(`${done}<small> / ${goals.length}</small>`, "Goals completed"),
+    tile(ws.rate == null ? "–" : `${ws.rate}<small>%</small>`, `This week: ${ws.d} of ${ws.t} tasks done`),
+    tile(`${hDone}<small> / ${ah.length}</small>`, "Habits done today"),
+    tile(String(notesM), "Notes written this month")));
+
+  // Today + upcoming
+  const day = state.days[today];
+  const todayCard = card("Today");
+  const pr = day ? day.priorities.filter(p => (p.text||"").trim()) : [];
+  if (pr.length){
+    pr.forEach(p => { const row = el("div", { class:"crow" + (p.done ? " done" : ""), style:"margin:5px 0" }, cBox(p, "done", v => row.classList.toggle("done", v)), el("span", { style:p.done ? "text-decoration:line-through;color:var(--muted)" : "" }, p.text)); todayCard.append(row); });
+  } else todayCard.append(el("div", { class:"empty" }, "No priorities set for today yet."));
+  if (day){ const td = day.todos.filter(t => (t.text||"").trim() && !t.moved); if (td.length) todayCard.append(el("div", { class:"stat-line", style:"margin-top:10px" }, `${td.filter(t => t.done).length} of ${td.length} to-dos done`)); }
+  todayCard.append(el("a", { class:"btn small", href:"#/today", style:"display:inline-block;margin-top:10px;text-decoration:none" }, "Plan today →"));
+  const up = upcomingItems(), upCard = card("Coming up (next 45 days)");
+  if (!up.length) upCard.append(el("div", { class:"empty" }, "Nothing due soon. Add target dates to goals and milestones to see them here."));
+  else upCard.append(el("div", { class:"list-plain" }, ...up.map(u => el("div", { class:"li" }, el("span", { class:"when" + (u.late ? " late" : "") }, (u.late ? "Overdue " : "") + fmtShort(u.date)), el("a", { href:u.href }, u.text)))));
+  main.append(el("div", { class:"grid-2", style:"margin-bottom:18px" }, todayCard, upCard));
+
+  // Goal progress by area
+  const areaCard = card("Goal progress by area");
+  const areas = activeAreas();
+  const orphan = goals.filter(g => !areas.some(a => a.id === g.areaId));
+  const rows = areas.map(a => ({ a, gs:goals.filter(g => g.areaId === a.id) }));
+  if (orphan.length) rows.push({ a:{ name:"Unassigned", color:"#b9b0a2" }, gs:orphan });
+  rows.forEach(({ a, gs }) => {
+    const p = gs.length ? Math.round(gs.reduce((s, g) => s + gp(g), 0) / gs.length) : 0;
+    areaCard.append(el("div", { class:"area-row", title:gs.map(g => `${g.title}: ${gp(g)}%`).join("\n") },
+      el("span", { style:"display:flex;align-items:center" }, el("span", { class:"swatch", style:`background:${a.color}` }), a.name),
+      gs.length ? pbar(p, a.color) : el("span", { class:"muted" }, "No goals yet"),
+      el("span", { class:"val" }, gs.length ? p + "%" : "")));
+  });
+  areaCard.append(el("a", { class:"linkbtn", href:"#/goals", style:"display:inline-block;margin-top:8px" }, "Open goals →"));
+  main.append(areaCard);
+
+  // Habits heatmap
+  if (ah.length){
+    main.append(chartCard("Habit consistency", `Share of your ${ah.length} active habit${ah.length > 1 ? "s" : ""} done each day in ${y}`,
+      w => heatmap(w, y, ds => {
+        const n = ah.filter(hb => hb.log[ds]).length, f = n / ah.length;
+        return { level:n === 0 ? 0 : f <= .25 ? 1 : f <= .5 ? 2 : f < 1 ? 3 : 4, tip:`${fmtDate(ds)}<br><b>${n} of ${ah.length}</b> habits done` };
+      })));
+  } else main.append(card("Habit consistency", el("div", { class:"empty" }, "No habits yet. "), el("a", { class:"linkbtn", href:"#/habits" }, "Add a habit →")));
+
+  // Weekly completion + mood
+  const weeks = []; let mon = mondayOf(today);
+  for (let i = 11; i >= 0; i--) weeks.push(addDays(mon, -7 * i));
+  const wdata = weeks.map(m => { const st = weekStats(m); return { label:fmtShort(m), value:st.rate || 0, cur:m === mon, tip:`Week of ${fmtDate(m)}<br>${st.t ? `<b>${st.d} of ${st.t}</b> done (${st.rate}%)` : "Nothing planned"}` }; });
+  const moodPts = []; for (let i = 59; i >= 0; i--){ const d = addDays(today, -i), dd = state.days[d]; if (dd && dd.mood) moodPts.push({ date:d, value:dd.mood }); }
+  main.append(el("div", { class:"grid-2", style:"margin-bottom:18px" },
+    chartCard("Weekly follow-through", "Planned tasks completed, last 12 weeks", w => barChart(w, wdata, { max:100, unit:"%" }),
+      () => [["Week of", "Done", "Planned", "Rate"], weeks.map(m => { const st = weekStats(m); return [fmtDate(m), st.d, st.t, st.rate == null ? "–" : st.rate + "%"]; })]),
+    chartCard("Mood", "Daily mood (1–5), last 60 days", w => lineChart(w, moodPts, { min:1, max:5, empty:"Rate your day on the Today page to see your mood here.", fmt:v => `Mood ${v} / 5` }),
+      () => [["Date", "Mood"], moodPts.map(p => [fmtDate(p.date), p.value])])));
+
+  // Trackers
+  const ms = state.metrics.filter(m => (m.name||"").trim());
+  if (ms.length){
+    const grid = el("div", { class:"grid-2", style:"margin-bottom:18px" });
+    ms.forEach(m => {
+      const pts = m.entries.slice().sort((a, b) => a.date < b.date ? -1 : 1);
+      grid.append(chartCard(m.name + (m.unit ? ` (${m.unit})` : ""), metricSummary(m), w => lineChart(w, pts, { target:m.target, unit:m.unit, height:160 }),
+        () => [["Date", "Value"], pts.map(p => [fmtDate(p.date), fmtNum(p.value) + (m.unit ? " " + m.unit : "")])]));
+    });
+    main.append(grid);
+  }
+
+  // Notes per month
+  const counts = MONTHS.map((_, i) => state.notes.filter(n => { const d = new Date(n.created); return d.getFullYear() === y && d.getMonth() === i; }));
+  main.append(chartCard("Notes and reflections", `Notes created per month in ${y}`,
+    w => barChart(w, counts.map((arr, i) => ({ label:MON3[i], value:arr.length, cur:`${y}-${pad(i+1)}` === today.slice(0, 7),
+      tip:`${MONTHS[i]} ${y}<br><b>${arr.length}</b> notes (${arr.filter(n => n.kind === "reflection").length} reflections, ${arr.filter(n => n.kind === "pro").length} professional)` }))),
+    () => [["Month", "Reflections", "Professional", "Total"], counts.map((arr, i) => [MONTHS[i], arr.filter(n => n.kind === "reflection").length, arr.filter(n => n.kind === "pro").length, arr.length])]));
+}
+
+/* ---------------- Today / Day ---------------- */
+function pDay(main, r){
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(r.arg) ? r.arg : todayStr(), day = dayObj(d), dt = parseYmd(d), today = todayStr();
+  const rel = d === today ? "Today" : d === addDays(today, 1) ? "Tomorrow" : d === addDays(today, -1) ? "Yesterday" : "";
+  main.append(pageHeader(DOW[(dt.getDay() + 6) % 7] + (rel ? " · " + rel : ""), fmtDate(d, { day:"numeric", month:"long", year:"numeric" }), "Pick a few priorities, plan your time, check in on habits, and leave a line for future you."));
+  const picker = el("input", { type:"date", value:d }); picker.onchange = () => picker.value && (location.hash = "#/day/" + picker.value);
+  main.append(el("div", { class:"datebar" },
+    el("a", { class:"btn small", href:"#/day/" + addDays(d, -1) }, "← Previous"),
+    el("a", { class:"btn small", href:"#/day/" + today }, "Today"),
+    el("a", { class:"btn small", href:"#/day/" + addDays(d, 1) }, "Next →"), picker,
+    el("a", { class:"linkbtn", href:"#/week/" + mondayOf(d) }, `Week ${isoWeek(d)} →`)));
+
+  // carry-over from previous 14 days
+  const left = [];
+  for (let i = 1; i <= 14; i++){ const pd = addDays(d, -i), o = state.days[pd]; if (!o) continue;
+    ["priorities", "todos"].forEach(list => o[list].forEach(it => { if (!it.done && !it.moved && (it.text||"").trim()) left.push({ it, list }); })); }
+  if (left.length){
+    main.append(el("div", { class:"banner" }, el("span", {}, `${left.length} unfinished item${left.length > 1 ? "s" : ""} from the last two weeks.`),
+      el("button", { class:"btn small primary", onclick:() => { left.forEach(({ it, list }) => { it.moved = true; day[list === "priorities" && day.priorities.length < 3 ? "priorities" : "todos"].push({ id:uid(), text:it.text, done:false }); }); save(); render(); toast("Brought forward to " + (rel || fmtShort(d))); } }, "Bring them here"),
+      el("button", { class:"btn small", onclick:() => { withUndo(() => left.forEach(({ it }) => it.moved = true), "Dismissed"); render(); } }, "Dismiss")));
+  }
+
+  const moveOn = () => {
+    const tgt = addDays(d, 1), t = dayObj(tgt); let n = 0;
+    ["priorities", "todos"].forEach(list => day[list].forEach(it => { if (!it.done && !it.moved && (it.text||"").trim()){ it.moved = true; t[list].push({ id:uid(), text:it.text, done:false }); n++; } }));
+    save(); render(); toast(n ? `Moved ${n} item${n > 1 ? "s" : ""} to ${fmtShort(tgt)}` : "Nothing left to move");
+  };
+  const item = () => ({ id:uid(), text:"", done:false });
+  main.append(el("div", { class:"grid-2", style:"margin-bottom:18px" },
+    card("Top priorities", listEditor({ arr:day.priorities, create:item, render:it => checkRow(it, "What matters most today?"), addLabel:"+ Priority", limit:3, limitMsg:MSG.priorities, empty:"Up to three things that would make today a good day." })),
+    card("To-do", listEditor({ arr:day.todos, create:item, render:it => checkRow(it, "To-do"), addLabel:"+ To-do", empty:"Smaller tasks, errands, follow-ups." }),
+      el("div", { style:"margin-top:10px" }, el("button", { class:"linkbtn", onclick:moveOn }, "Move unfinished to tomorrow")))));
+
+  main.append(card("Time blocks", listEditor({ arr:day.blocks, create:() => ({ id:uid(), time:"", text:"" }),
+    render:b => el("div", { class:"crow" }, tIn(b, "time", "", { type:"time", cls:"narrow-in" }), tIn(b, "text", "Deep work, meeting, gym…")),
+    addLabel:"+ Time block", empty:"Optional: block your day into chunks." })));
+
+  const hc = card("Habits");
+  const ah = activeHabits();
+  if (!ah.length) hc.append(el("div", { class:"empty" }, "No habits yet. "), el("a", { class:"linkbtn", href:"#/habits" }, "Add habits →"));
+  else hc.append(el("div", { class:"chips", style:"margin:0" }, ...ah.map(hb => { const c = el("button", { class:"chip habit" + (hb.log[d] ? " on" : "") }, (hb.log[d] ? "✓ " : "") + (hb.name || "Habit"));
+    c.onclick = () => { if (hb.log[d]) delete hb.log[d]; else hb.log[d] = true; c.classList.toggle("on", !!hb.log[d]); c.textContent = (hb.log[d] ? "✓ " : "") + (hb.name || "Habit"); save(); }; return c; })));
+  const ms = state.metrics.filter(m => (m.name||"").trim());
+  const tc = card("Trackers");
+  if (!ms.length) tc.append(el("div", { class:"empty" }, "Track numbers like weight or km run. "), el("a", { class:"linkbtn", href:"#/trackers" }, "Add a tracker →"));
+  ms.forEach(m => {
+    const ent = m.entries.find(e => e.date === d);
+    const i = el("input", { type:"number", step:"any", placeholder:"–", class:"narrow-in" }); i.value = ent ? ent.value : "";
+    i.oninput = () => { const k = m.entries.findIndex(e => e.date === d);
+      if (i.value === ""){ if (k >= 0) m.entries.splice(k, 1); } else if (k >= 0) m.entries[k].value = parseFloat(i.value); else m.entries.push({ date:d, value:parseFloat(i.value) }); save(); };
+    tc.append(el("div", { class:"crow", style:"margin:4px 0" }, el("span", { style:"flex:1;font-family:var(--sans);font-size:14px" }, m.name), i, el("span", { class:"tag-moved", style:"width:40px" }, m.unit || "")));
+  });
+  main.append(el("div", { class:"grid-2", style:"margin-bottom:18px" }, hc, tc));
+
+  const moods = el("div", { class:"moods" }, ...[1,2,3,4,5].map(v => { const b = el("button", { class:day.mood === v ? "on" : "", title:["","Rough","Low","Okay","Good","Great"][v] }, String(v));
+    b.onclick = () => { day.mood = day.mood === v ? null : v; save(); $$("button", moods).forEach((x, i) => x.classList.toggle("on", day.mood === i + 1)); }; return b; }));
+  main.append(card("Journal", field("How was the day? (1 rough · 5 great)", moods),
+    field("One line about today", tArea(day, "journal", "What happened, what I learned, what I want to remember…")),
+    field("Grateful for", tIn(day, "grateful", "Something small counts"))));
+}
+
+/* ---------------- Week ---------------- */
+function pWeek(main, r){
+  const mon = mondayOf(/^\d{4}-\d{2}-\d{2}$/.test(r.arg) ? r.arg : todayStr()), wk = weekObj(mon), sun = addDays(mon, 6), today = todayStr();
+  main.append(pageHeader(`Week ${isoWeek(mon)}`, `${fmtShort(mon)} – ${fmtDate(sun)}`, "See the whole week, set weekly goals linked to your bigger goals, and review on Sunday."));
+  main.append(el("div", { class:"datebar" },
+    el("a", { class:"btn small", href:"#/week/" + addDays(mon, -7) }, "← Previous week"),
+    el("a", { class:"btn small", href:"#/week/" + mondayOf(today) }, "This week"),
+    el("a", { class:"btn small", href:"#/week/" + addDays(mon, 7) }, "Next week →"),
+    el("a", { class:"linkbtn", href:"#/month/" + monthKey(addDays(mon, 3)) }, MONTHS[parseYmd(addDays(mon, 3)).getMonth()] + " →")));
+
+  const st = weekStats(mon);
+  const statLine = el("div", { class:"stat-line", style:"margin-bottom:12px" });
+  const updStat = () => { const s = weekStats(mon); statLine.innerHTML = s.t ? `Follow-through this week: <b>${s.d} of ${s.t}</b> planned items done (${s.rate}%)` : "Nothing planned yet this week."; };
+  updStat();
+  main.append(statLine);
+  const grid = el("div", { class:"weekgrid" });
+  for (let i = 0; i < 7; i++){
+    const d = addDays(mon, i), o = state.days[d];
+    const col = el("div", { class:"wday" + (d === today ? " today" : "") }, el("a", { class:"dh", href:"#/day/" + d }, el("b", {}, DOW[i].slice(0, 3)), el("span", {}, parseYmd(d).getDate())));
+    if (o){
+      o.priorities.filter(p => (p.text||"").trim() && !p.moved).forEach(p => { const it = el("div", { class:"it" + (p.done ? " done" : "") }, cBox(p, "done", v => { it.classList.toggle("done", v); updStat(); }), el("span", {}, p.text)); col.append(it); });
+      const td = o.todos.filter(t => (t.text||"").trim() && !t.moved);
+      if (td.length) col.append(el("div", { class:"cnt" }, `${td.filter(t => t.done).length}/${td.length} to-dos`));
+      if (o.mood) col.append(el("div", { class:"cnt" }, "Mood " + o.mood + "/5"));
+    } else col.append(el("div", { class:"cnt" }, "–"));
+    grid.append(col);
+  }
+  main.append(grid);
+  const item = () => ({ id:uid(), text:"", done:false, goalId:"" });
+  main.append(card("Weekly goals", listEditor({ arr:wk.goals, create:item, limit:5, limitMsg:MSG.weekGoals, addLabel:"+ Weekly goal", empty:"What would make this week a success?",
+    render:g => checkRow(g, "Weekly goal", updStat, sel(g, "goalId", goalOptions(), null, "goal-link")) })));
+  main.append(el("div", { class:"grid-2", style:"margin-bottom:18px" },
+    card("Decisions & strategies", listEditor({ arr:wk.decisions, create:item, addLabel:"+ Decision", empty:"Choices you made or approaches to try.", render:x => checkRow(x, "Decision or strategy") })),
+    card("My space", tArea(wk, "space", "Open writing: ideas, worries, plans…", { min:120 }))));
+  main.append(card("Weekly review", field("Wins this week", tArea(wk.review, "wins", "What went well?")),
+    field("Lessons", tArea(wk.review, "lessons", "What would I do differently?")),
+    field("Focus for next week", tArea(wk.review, "next", "The one thing that matters most next week"))));
+}
+
+/* ---------------- Month ---------------- */
+function pMonth(main, r){
+  const key = /^\d{4}-\d{2}$/.test(r.arg) ? r.arg : todayStr().slice(0, 7), mo = monthObj(key);
+  const [yy, mm] = key.split("-").map(Number), n = daysIn(yy, mm - 1), today = todayStr();
+  main.append(pageHeader("Monthly plan", `${MONTHS[mm - 1]} ${yy}`, "Set a focus and a few goals, track habits, and reflect at the end of the month."));
+  main.append(el("div", { class:"datebar" },
+    el("a", { class:"btn small", href:"#/month/" + addMonths(key, -1) }, "← " + MONTHS[(mm + 10) % 12]),
+    el("a", { class:"btn small", href:"#/month/" + today.slice(0, 7) }, "This month"),
+    el("a", { class:"btn small", href:"#/month/" + addMonths(key, 1) }, MONTHS[mm % 12] + " →")));
+  main.append(card("Focus", field("My focus this month", tIn(mo, "focus", "One sentence that guides the month"))));
+  main.append(card("This month's goals", listEditor({ arr:mo.goals, create:() => ({ id:uid(), text:"", due:"", done:false, goalId:"" }), limit:5, limitMsg:MSG.monthGoals, addLabel:"+ Monthly goal",
+    render:g => checkRow(g, "Goal", null, tIn(g, "due", "", { type:"date", cls:"meta-in" }), sel(g, "goalId", goalOptions(), null, "goal-link")) })));
+
+  const hc = card("Habit tracker · click a day to mark it done");
+  const ah = activeHabits();
+  if (!ah.length) hc.append(el("div", { class:"empty" }, "No habits yet. "), el("a", { class:"linkbtn", href:"#/habits" }, "Add habits →"));
+  ah.forEach(hb => {
+    const cnt = () => Array.from({ length:n }, (_, i) => hb.log[`${key}-${pad(i + 1)}`]).filter(Boolean).length;
+    const lab = el("div", { class:"stat-line" });
+    const upd = () => { lab.innerHTML = `<b>${esc(hb.name || "Habit")}</b> · ${cnt()} / ${n} days`; };
+    upd();
+    const grid = el("div", { class:"habit-grid" });
+    ["M","T","W","T","F","S","S"].forEach(x => grid.append(el("div", { class:"day blank", style:"font-size:10px" }, x)));
+    const off = (new Date(yy, mm - 1, 1).getDay() + 6) % 7;
+    for (let i = 0; i < off; i++) grid.append(el("div", { class:"day blank" }));
+    for (let i = 1; i <= n; i++){
+      const ds = `${key}-${pad(i)}`;
+      const c = el("div", { class:"day" + (hb.log[ds] ? " done" : "") + (ds === today ? " today" : "") }, String(i));
+      c.onclick = () => { if (hb.log[ds]) delete hb.log[ds]; else hb.log[ds] = true; c.classList.toggle("done", !!hb.log[ds]); save(); upd(); };
+      grid.append(c);
+    }
+    hc.append(lab, grid);
+  });
+  main.append(hc);
+
+  const wl = card("Weeks of this month");
+  const list = el("div", { class:"list-plain" });
+  for (let m = mondayOf(`${key}-01`); m <= `${key}-${pad(n)}`; m = addDays(m, 7)){
+    const s = weekStats(m);
+    list.append(el("div", { class:"li" }, el("span", { class:"when" }, "Week " + isoWeek(m)), el("a", { href:"#/week/" + m, style:"flex:1" }, `${fmtShort(m)} – ${fmtShort(addDays(m, 6))}`),
+      el("span", { style:"color:var(--sub);font-size:12.5px" }, s.t ? `${s.d}/${s.t} done` : "")));
+  }
+  wl.append(list); main.append(wl);
+  main.append(card(`${MONTHS[mm - 1]} review · reflect & reset`,
+    field("What moved forward", tArea(mo.review, "moved")), field("What needs to change", tArea(mo.review, "change")),
+    field("What I am carrying into next month", tArea(mo.review, "carry"))));
+  main.append(card("Notes", tArea(mo, "notes", "Ideas, thoughts and things to remember", { min:100 })));
+}
+
+/* ---------------- Goals ---------------- */
+const openGoals = new Set();
+let goalFilter = { area:"", showDone:true };
+function pGoals(main){
+  const y = Y();
+  main.append(pageHeader("Goals", `Goals for ${y}`, "Set goals in each area of life, break them into milestones, and watch progress add up. Progress is calculated from milestones when a goal has them."));
+  const areasBox = el("details", { class:"card" }, el("summary", {}, `Manage areas (${activeAreas().length} active)`),
+    el("div", { class:"help", style:"margin:0 0 8px" }, "Click the colour dot to change it. Archived areas are hidden everywhere but keep their goals."),
+    listEditor({ arr:state.areas, create:() => ({ id:uid(), name:"", color:nextColor(), archived:false }), addLabel:"+ New area", limit:7, limitMsg:MSG.areas,
+      count:() => activeAreas().length, onChange:() => render(),
+      render:a => {
+        const sw = el("button", { class:"swatch", style:`background:${a.color}`, title:"Change colour" });
+        sw.onclick = () => { a.color = PALETTE[(PALETTE.indexOf(a.color) + 1) % PALETTE.length]; sw.style.background = a.color; save(); };
+        const arch = el("label", { class:"tag-moved", style:"display:flex;gap:5px;align-items:center;cursor:pointer" }, cBox(a, "archived", () => { render(); }), "Archive");
+        const ng = yearGoals(y).filter(g => g.areaId === a.id).length;
+        return el("div", { class:"crow" }, sw, tIn(a, "name", "Area name, e.g. Weight loss"), el("span", { class:"tag-moved" }, `${ng} goal${ng === 1 ? "" : "s"}`), arch);
+      } }));
+  if (route().arg === "areas") areasBox.open = true;
+  main.append(areasBox);
+
+  const chips = el("div", { class:"chips" });
+  const mk = (label, on, fn, color) => { const c = el("button", { class:"chip" + (on ? " on" : "") }, color ? el("span", { class:"swatch", style:`background:${color}` }) : null, label); c.onclick = fn; return c; };
+  chips.append(mk("All areas", !goalFilter.area, () => { goalFilter.area = ""; render(); }));
+  activeAreas().forEach(a => chips.append(mk(a.name || "Untitled", goalFilter.area === a.id, () => { goalFilter.area = a.id; render(); }, a.color)));
+  chips.append(mk(goalFilter.showDone ? "Hide finished" : "Show finished", false, () => { goalFilter.showDone = !goalFilter.showDone; render(); }));
+  main.append(chips);
+
+  const visible = g => goalFilter.showDone || (g.status !== "done" && g.status !== "dropped");
+  const sections = activeAreas().filter(a => !goalFilter.area || goalFilter.area === a.id).map(a => ({ a, filter:g => g.year == y && g.areaId === a.id && visible(g) }));
+  const orphanF = g => g.year == y && !activeAreas().some(a => a.id === g.areaId) && visible(g);
+  if (!goalFilter.area && state.goals.some(orphanF)) sections.push({ a:{ id:"", name:"Unassigned or archived area", color:"#b9b0a2" }, filter:orphanF, orphan:true });
+  sections.forEach(({ a, filter, orphan }) => {
+    const gs = () => state.goals.filter(g => g.year == y && (orphan ? orphanF(g) : g.areaId === a.id) && g.status !== "dropped");
+    const val = el("span", { class:"val" });
+    const upd = () => { const l = gs(); val.textContent = l.length ? `${Math.round(l.reduce((s, g) => s + gp(g), 0) / l.length)}% · ${l.length} goal${l.length > 1 ? "s" : ""}` : ""; };
+    upd();
+    const c = el("div", { class:"card" }, el("div", { class:"area-head" }, el("span", { class:"swatch", style:`background:${a.color}` }), el("h3", {}, a.name || "Untitled area"), val));
+    c.append(listEditor({ arr:state.goals, filter, addLabel:"+ Goal", limit:orphan ? null : 3, limitMsg:MSG.goals, onChange:upd,
+      count:() => state.goals.filter(g => g.year == y && g.areaId === a.id && (g.status === "active" || g.status === "paused")).length,
+      create:() => { const g = { id:uid(), year:y, areaId:a.id, title:"", why:"", target:"", status:"active", progress:0, milestones:[] }; openGoals.add(g.id); return g; },
+      render:g => goalRow(g, upd) }));
+    main.append(c);
+  });
+  if (!sections.length) main.append(el("div", { class:"empty" }, "No areas. Add one under Manage areas."));
+}
+function goalRow(g, onUpd){
+  const wrap = el("div", { class:"goal" + (openGoals.has(g.id) ? " open" : "") + (g.status === "done" ? " done" : "") });
+  const title = el("span", { class:"goal-title" }, g.title || "Untitled goal");
+  const bar = pbar(gp(g), areaColor(g.areaId)), pct = el("span", { class:"goal-pct" }), date = el("span", { class:"goal-date" });
+  const doneCb = el("input", { type:"checkbox", title:"Mark done" }); doneCb.checked = g.status === "done";
+  const slider = el("input", { type:"range", min:0, max:100, step:5 }); slider.value = g.progress || 0;
+  const sliderField = field("Progress (set by hand when there are no milestones)", slider);
+  const refresh = () => {
+    const p = gp(g); bar.firstChild.style.width = p + "%"; pct.textContent = p + "%";
+    date.textContent = g.target ? "by " + fmtShort(g.target) : "";
+    wrap.classList.toggle("done", g.status === "done"); doneCb.checked = g.status === "done";
+    sliderField.hidden = (g.milestones || []).some(m => (m.text||"").trim());
+    onUpd && onUpd();
+  };
+  doneCb.onclick = e => e.stopPropagation();
+  doneCb.onchange = () => { g.status = doneCb.checked ? "done" : "active"; save(); statusSel.value = g.status; refresh(); };
+  slider.oninput = () => { g.progress = +slider.value; save(); refresh(); };
+  const head = el("div", { class:"goal-head" }, doneCb, title, date, bar, pct, el("span", { class:"chev" }, "▶"));
+  head.onclick = () => { wrap.classList.toggle("open"); wrap.classList.contains("open") ? openGoals.add(g.id) : openGoals.delete(g.id); };
+  const statusSel = sel(g, "status", GOAL_STATUS, () => { refresh(); });
+  const body = el("div", { class:"goal-body" },
+    field("Goal", tIn(g, "title", "Specific and measurable, e.g. Submit two journal papers", { on:v => title.textContent = v || "Untitled goal" })),
+    el("div", { class:"row" },
+      field("Area", sel(g, "areaId", state.areas.map(a => [a.id, a.name + (a.archived ? " (archived)" : "")]), () => render())),
+      field("Target date", tIn(g, "target", "", { type:"date", on:refresh })),
+      field("Status", statusSel)),
+    sliderField,
+    field("Why it matters", tArea(g, "why", "The reason that keeps you going")),
+    el("label", { class:"field-label" }, "Milestones"),
+    listEditor({ arr:g.milestones, create:() => ({ id:uid(), text:"", due:"", done:false }), addLabel:"+ Milestone", onChange:refresh,
+      render:m => checkRow(m, "Milestone", refresh, tIn(m, "due", "", { type:"date", cls:"meta-in", on:() => {} })) }));
+  body.addEventListener("input", e => { if (e.target.closest(".lrow")) refresh(); });
+  wrap.append(head, body); refresh();
+  return wrap;
+}
+
+/* ---------------- Habits ---------------- */
+function pHabits(main){
+  const y = Y();
+  main.append(pageHeader("Habits", "Small things, every day", "Add the habits you want to build. Check them off on the Today page, or click any day in the grid below."));
+  main.append(listEditor({ arr:state.habits, create:() => ({ id:uid(), name:"", note:"", archived:false, log:{} }), addLabel:"+ New habit",
+    limit:5, limitMsg:MSG.habits, count:() => activeHabits().length, empty:"No habits yet. Try something like “Read 20 minutes” or “Walk 8,000 steps”.",
+    render:hb => {
+      const stats = el("div", { class:"stat-line" });
+      const upd = () => { const s = streaks(hb), yc = Object.keys(hb.log).filter(k => k.startsWith(y + "-")).length;
+        stats.innerHTML = `Current streak <b>${s.cur}</b> · Best <b>${s.best}</b> · <b>${yc}</b> days in ${y}`; };
+      upd();
+      const c = el("div", { class:"card", style:"margin:2px 0 12px" + (hb.archived ? ";opacity:.6" : "") },
+        el("div", { class:"crow" }, tIn(hb, "name", "Habit name", { cls:"", on:() => {} }),
+          el("label", { class:"tag-moved", style:"display:flex;gap:5px;align-items:center;cursor:pointer" }, cBox(hb, "archived", () => render()), "Archive")),
+        tIn(hb, "note", "Why, or the minimum version (optional)", { cls:"" }),
+        stats,
+        chartSlot(w => heatmap(w, y, ds => ({ level:hb.log[ds] ? 3 : 0, tip:`${fmtDate(ds)}<br><b>${hb.log[ds] ? "Done" : "Not done"}</b> · click to toggle` }),
+          (ds, rect) => { if (hb.log[ds]) delete hb.log[ds]; else hb.log[ds] = true; rect.setAttribute("class", "lv" + (hb.log[ds] ? 3 : 0) + (ds === todayStr() ? " today" : "")); save(); upd(); }, false)));
+      return c;
+    } }));
+}
+
+/* ---------------- Trackers ---------------- */
+function metricSummary(m){
+  const pts = m.entries.slice().sort((a, b) => a.date < b.date ? -1 : 1);
+  if (!pts.length) return "No entries yet";
+  const last = pts[pts.length - 1].value, first = pts[0].value, u = m.unit ? " " + m.unit : "";
+  let s = `Latest ${fmtNum(last)}${u} (${fmtShort(pts[pts.length - 1].date)})`;
+  if (pts.length > 1){ const ch = last - first; s += ` · ${ch >= 0 ? "+" : "−"}${fmtNum(Math.abs(ch))}${u} since ${fmtShort(pts[0].date)}`; }
+  if (m.target != null){
+    const gap = m.target - last, reached = m.dir === "down" ? last <= m.target : last >= m.target;
+    s += reached ? " · target reached" : ` · ${fmtNum(Math.abs(gap))}${u} to go`;
+  }
+  return s;
+}
+function pTrackers(main){
+  main.append(pageHeader("Trackers", "Track anything you can count", "Weight, running distance, savings, papers written, pages read… Log a number and see the trend against your target. You can also log values on the Today page."));
+  main.append(listEditor({ arr:state.metrics, create:() => ({ id:uid(), name:"", unit:"", target:null, dir:"up", areaId:"", entries:[] }), addLabel:"+ New tracker",
+    empty:"No trackers yet. Add one, for example “Weight” in kg with a target of 72, lower is better.",
+    render:m => {
+      const pts = () => m.entries.slice().sort((a, b) => a.date < b.date ? -1 : 1);
+      const sum = el("div", { class:"stat-line" }, metricSummary(m));
+      const slot = chartSlot(w => lineChart(w, pts(), { target:m.target, unit:m.unit, empty:"Add a first value below." }));
+      const redraw = () => { sum.textContent = metricSummary(m); slot._w = 0; drawCharts(); drawEntries(); };
+      const dIn = el("input", { type:"date", value:todayStr(), class:"meta-in" }), vIn = el("input", { type:"number", step:"any", placeholder:"Value", class:"narrow-in" });
+      const addEntry = () => { if (vIn.value === "" || !dIn.value) return; const k = m.entries.findIndex(e => e.date === dIn.value);
+        if (k >= 0) m.entries[k].value = parseFloat(vIn.value); else m.entries.push({ date:dIn.value, value:parseFloat(vIn.value) });
+        vIn.value = ""; save(); redraw(); };
+      vIn.onkeydown = e => { if (e.key === "Enter") addEntry(); };
+      const entries = el("div", { class:"list-plain", style:"margin-top:8px" });
+      let all = false;
+      function drawEntries(){
+        entries.innerHTML = ""; const l = pts().reverse(), shown = all ? l : l.slice(0, 5);
+        shown.forEach(e => entries.append(el("div", { class:"li" }, el("span", { class:"when" }, fmtShort(e.date) + " " + e.date.slice(0, 4)), el("span", { style:"flex:1" }, fmtNum(e.value) + (m.unit ? " " + m.unit : "")),
+          el("button", { class:"x", style:"opacity:1", title:"Delete entry", onclick:() => { withUndo(() => m.entries.splice(m.entries.indexOf(e), 1), "Entry deleted"); redraw(); } }, "×"))));
+        if (l.length > 5) entries.append(el("button", { class:"linkbtn", onclick:() => { all = !all; drawEntries(); } }, all ? "Show fewer" : `Show all ${l.length} entries`));
+      }
+      drawEntries();
+      return el("div", { class:"card", style:"margin:2px 0 12px" },
+        el("div", { class:"row" }, field("Tracker", tIn(m, "name", "e.g. Weight", { on:() => {} })), field("Unit", tIn(m, "unit", "kg", { on:redraw })),
+          field("Target", tIn(m, "target", "optional", { type:"number", on:redraw })),
+          field("Direction", sel(m, "dir", [["up","Higher is better"],["down","Lower is better"]], redraw)),
+          field("Area", sel(m, "areaId", [["", "–"]].concat(activeAreas().map(a => [a.id, a.name]))))),
+        sum, slot,
+        el("div", { class:"crow", style:"margin-top:10px;flex-wrap:wrap" }, el("span", { class:"tag-moved" }, "Log a value"), dIn, vIn, el("button", { class:"btn small primary", onclick:addEntry }, "Add")),
+        entries);
+    } }));
+}
+
+/* ---------------- Misogi ---------------- */
+function pMisogi(main){
+  const y = Y();
+  main.append(pageHeader("One defining challenge", `My Misogi for ${y}`, "A Misogi is one hard, meaningful challenge you will be proud of for years. One a year is ideal; you can add a second if you really must."));
+  main.append(listEditor({ arr:state.misogis, filter:m => m.year == y, limit:2, limitMsg:MSG.misogi, addLabel:"+ Misogi",
+    empty:"No Misogi yet for this year.",
+    create:() => ({ id:uid(), year:y, title:"", why:"", completion:"", target:"", done:false, milestones:[] }),
+    render:m => el("div", { class:"card", style:"margin:2px 0 12px" },
+      el("div", { class:"crow" }, cBox(m, "done"), tIn(m, "title", "The challenge", { cls:"title-input" })),
+      field("Why it matters to me", tArea(m, "why")), field("What completion looks like", tArea(m, "completion")),
+      field("Target date", tIn(m, "target", "", { type:"date", cls:"meta-in" })),
+      el("label", { class:"field-label" }, "Milestones"),
+      listEditor({ arr:m.milestones, create:() => ({ id:uid(), text:"", due:"", done:false }), addLabel:"+ Milestone",
+        render:ms => checkRow(ms, "Milestone", null, tIn(ms, "due", "", { type:"date", cls:"meta-in" })) })) }));
+}
+
+/* ---------------- Adventures ---------------- */
+function pAdventures(main){
+  const y = Y();
+  const list = () => state.adventures.filter(a => a.year == y);
+  const dn = list().filter(a => a.done).length;
+  main.append(pageHeader("Make room for life", `Adventures in ${y}`, `Plan meaningful time, new experiences and small escapes. Six to twelve a year works well. ${list().length ? `${dn} of ${list().length} done so far.` : ""}`));
+  main.append(card("", listEditor({ arr:state.adventures, filter:a => a.year == y, limit:12, limitMsg:MSG.adventures, addLabel:"+ Adventure",
+    empty:"No adventures planned yet.",
+    create:() => ({ id:uid(), year:y, title:"", with:"", date:"", done:false }),
+    render:a => { const i = list().indexOf(a) + 1; return el("div", { class:"crow" + (a.done ? " done" : "") }, el("span", { class:"num-badge" }, pad(i)), tIn(a, "title", "What"),
+      tIn(a, "with", "With…", { cls:"meta-in" }), tIn(a, "date", "", { type:"date", cls:"meta-in" }), cBox(a, "done")); } })));
+}
+
+/* ---------------- Quarters ---------------- */
+function pQuarters(main){
+  const y = Y();
+  const qs = state.quarters[y] || (state.quarters[y] = [0,1,2,3].map(() => [{ id:uid(), label:"Habit", text:"" }, { id:uid(), label:"Skill", text:"" }, { id:uid(), label:"Learning", text:"" }]));
+  main.append(pageHeader("Four quarters of growth", `Quarterly focus for ${y}`, "Choose a habit, a skill and a learning focus for each quarter, or rename them to whatever fits."));
+  const cq = Math.floor(new Date().getMonth() / 3);
+  main.append(el("div", { class:"grid-2" }, ...qs.map((items, i) => {
+    const c = card(QUARTER_NAMES[i] + (y === new Date().getFullYear() && i === cq ? "  · now" : ""),
+      listEditor({ arr:items, create:() => ({ id:uid(), label:"Focus", text:"" }), addLabel:"+ Focus", limit:4, limitMsg:MSG.quarter,
+        render:it => el("div", { class:"crow" }, tIn(it, "label", "Label", { cls:"narrow-in" }), tIn(it, "text", "What exactly?")) }));
+    if (y === new Date().getFullYear() && i === cq) c.style.borderColor = "var(--gold)";
+    return c;
+  })));
+}
+
+/* ---------------- Year-end ---------------- */
+function pYearEnd(main){
+  const y = Y(), ye = state.yearEnd[y] || (state.yearEnd[y] = {});
+  main.append(pageHeader("Year-end reflection & reset", `Closing ${y} with intention`, "Look back at what changed, then choose what to carry forward."));
+  const goals = yearGoals(y).filter(g => g.status !== "dropped");
+  const habitDays = state.habits.reduce((s, hb) => s + Object.keys(hb.log).filter(k => k.startsWith(y + "-")).length, 0);
+  const notes = state.notes.filter(n => new Date(n.created).getFullYear() === y).length;
+  const adv = state.adventures.filter(a => a.year == y);
+  main.append(el("div", { class:"tiles" },
+    tile(`${goals.filter(g => g.status === "done").length}<small> / ${goals.length}</small>`, "Goals completed"),
+    tile(`${goals.length ? Math.round(goals.reduce((s, g) => s + gp(g), 0) / goals.length) : 0}<small>%</small>`, "Average goal progress"),
+    tile(String(habitDays), "Habit check-ins"),
+    tile(`${adv.filter(a => a.done).length}<small> / ${adv.length}</small>`, "Adventures done"),
+    tile(String(notes), "Notes written")));
+  main.append(card("What this year gave me",
+    field("My Misogi outcome", tArea(ye, "misogi")), field("Adventures I want to remember", tArea(ye, "adventures")),
+    field("Habits that became part of my life", tArea(ye, "habits")), field("What I am proudest of", tArea(ye, "proud"))));
+  main.append(card(`Into ${y + 1}`,
+    field("What I will continue", tArea(ye, "continue")), field("What I will change or let go", tArea(ye, "letgo")),
+    field("Goals I want to carry forward", tArea(ye, "carry"))));
+  const unfinished = yearGoals(y).filter(g => g.status === "active" || g.status === "paused");
+  if (unfinished.length) main.append(el("div", { class:"banner" }, el("span", {}, `${unfinished.length} goal${unfinished.length > 1 ? "s are" : " is"} still open in ${y}.`),
+    el("button", { class:"btn small primary", onclick:() => {
+      unfinished.forEach(g => { const c = clone(g); c.id = uid(); c.year = y + 1; c.milestones.forEach(m => m.id = uid()); state.goals.push(c); });
+      save(); toast(`Copied ${unfinished.length} goal${unfinished.length > 1 ? "s" : ""} to ${y + 1}`); } }, `Copy them to ${y + 1}`)));
+}
+
+/* ---------------- Notes list ---------------- */
+const noteFilter = { reflection:{ q:"", type:"", tag:"", status:"" }, pro:{ q:"", type:"", tag:"", status:"" } };
+function pNotes(main, kind){
+  const pro = kind === "pro", f = noteFilter[kind];
+  main.append(pro ? pageHeader("Notes", "Professional library", "Books, papers, courses and talks: the link, the key ideas, quotes, and your own take.")
+                  : pageHeader("Notes", "Reflections", "Videos, posts and articles that made you think: keep the link and write what it meant to you."));
+  const url = el("input", { type:"url", placeholder:pro ? "Paste a link or DOI to a paper, book, course…" : "Paste a YouTube, post or article link…" });
+  url.onkeydown = e => { if (e.key === "Enter") newNote(kind, url.value); };
+  main.append(card("", el("div", { class:"quickadd" }, url, el("button", { class:"btn primary", onclick:() => newNote(kind, url.value) }, "Add"),
+    el("button", { class:"btn", onclick:() => newNote(kind, "") }, pro ? "No link" : "Just a thought"))));
+
+  const all = () => state.notes.filter(n => n.kind === kind);
+  const q = el("input", { type:"search", placeholder:"Filter…", style:"max-width:220px" }); q.value = f.q;
+  const types = pro ? PRO_TYPES : REFLECT_TYPES;
+  const tSel = sel(f, "type", [["", "All types"]].concat(types.map(t => [t, t])), () => draw(), "goal-link");
+  const sSel = pro ? sel(f, "status", [["", "Any status"]].concat(STATUSES.map(s => [s, s])), () => draw(), "goal-link") : null;
+  const tagBox = el("div", { class:"chips", style:"margin:0" });
+  main.append(el("div", { class:"toolbar" }, q, tSel, sSel));
+  main.append(tagBox);
+  const grid = el("div", { class:"notes-grid" }), count = el("div", { class:"stat-line" });
+  main.append(count, grid);
+  q.oninput = () => { f.q = q.value; draw(); };
+  function draw(){
+    const tags = {}; all().forEach(n => (n.tags || []).forEach(t => tags[t] = (tags[t] || 0) + 1));
+    tagBox.innerHTML = "";
+    Object.entries(tags).sort((a, b) => b[1] - a[1]).slice(0, 18).forEach(([t, c]) => {
+      const ch = el("button", { class:"chip" + (f.tag === t ? " on" : "") }, `#${t} `, el("span", { style:"opacity:.6;margin-left:3px" }, c));
+      ch.onclick = () => { f.tag = f.tag === t ? "" : t; draw(); }; tagBox.append(ch);
+    });
+    tagBox.style.marginBottom = Object.keys(tags).length ? "14px" : "0";
+    const ql = f.q.toLowerCase();
+    const list = all().filter(n => (!f.type || n.type === f.type) && (!f.status || n.status === f.status) && (!f.tag || (n.tags || []).includes(f.tag)) &&
+      (!ql || [n.title, n.url, n.authors, n.summary, n.thoughts, n.quotes, (n.tags || []).join(" ")].join(" ").toLowerCase().includes(ql)))
+      .sort((a, b) => b.created - a.created);
+    count.textContent = `${list.length} of ${all().length} note${all().length === 1 ? "" : "s"}`;
+    grid.innerHTML = "";
+    if (!all().length) grid.append(el("div", { class:"empty" }, pro ? "Your library is empty. Paste a link above to add a first book or paper." : "No reflections yet. Paste a link above to start."));
+    list.forEach(n => {
+      const yt = ytId(n.url);
+      const thumb = yt ? el("div", { class:"thumb", style:`background-image:url(https://i.ytimg.com/vi/${yt}/mqdefault.jpg)` })
+                       : el("div", { class:"thumb small" }, n.type || "Note");
+      const meta = [n.type, pro && n.authors ? n.authors : hostOf(n.url), new Date(n.created).toLocaleDateString("en-GB", { day:"numeric", month:"short", year:"numeric" })].filter(Boolean).join(" · ");
+      const ex = (n.thoughts || n.summary || "").replace(/[#*>`\[\]]/g, "").slice(0, 220);
+      grid.append(el("div", { class:"ncard", onclick:() => location.hash = "#/note/" + n.id }, thumb,
+        el("div", { class:"nb" }, el("h4", {}, noteTitle(n)), el("div", { class:"nm" }, meta, pro && n.status ? " " : null, pro && n.status ? el("span", { class:"status-pill" }, n.status) : null),
+          ex ? el("div", { class:"ex" }, ex) : null,
+          (n.tags || []).length ? el("div", { class:"tags" }, ...n.tags.map(t => el("span", { class:"tag" }, "#" + t))) : null)));
+    });
+  }
+  draw();
+  setTimeout(() => url.focus(), 0);
+}
+
+/* ---------------- Single note ---------------- */
+function pNote(main, r){
+  const n = state.notes.find(x => x.id === r.arg);
+  if (!n){ main.append(pageHeader("Notes", "Note not found", "It may have been deleted."), el("a", { href:"#/reflections" }, "← Back to notes")); return; }
+  const pro = n.kind === "pro", back = pro ? "#/library" : "#/reflections";
+  main.addEventListener("input", () => { n.updated = Date.now(); });
+  main.append(el("div", { class:"toolbar" }, el("a", { class:"btn small", href:back }, "← " + (pro ? "Library" : "Reflections")), el("span", { class:"spacer" }),
+    el("span", { class:"tag-moved" }, "Created " + new Date(n.created).toLocaleDateString("en-GB", { day:"numeric", month:"long", year:"numeric" })),
+    el("button", { class:"btn small danger", onclick:() => { withUndo(() => state.notes.splice(state.notes.indexOf(n), 1), "Note deleted"); location.hash = back; } }, "Delete")));
+  main.append(el("div", { class:"page-kicker" }, (pro ? "Professional · " : "Reflection · ") + (n.type || "Note")));
+  main.append(tIn(n, "title", pro ? "Title of the book, paper or course" : "Title (what was it about?)", { cls:"title-input" }));
+  main.append(el("div", { class:"rule" }));
+
+  const videoBox = el("div", {});
+  const showVideo = () => { const id = ytId(n.url); videoBox.innerHTML = "";
+    if (id) videoBox.append(el("div", { class:"video" }, el("iframe", { src:`https://www.youtube-nocookie.com/embed/${id}`, allow:"encrypted-media; picture-in-picture; fullscreen", allowfullscreen:true, title:"Video" }))); };
+  const urlIn = tIn(n, "url", "https://…", { type:"url" });
+  const openA = el("a", { class:"btn small", target:"_blank", rel:"noopener" }, "Open ↗");
+  const vidBtn = el("button", { class:"btn small", onclick:() => videoBox.childElementCount ? (videoBox.innerHTML = "") : showVideo() }, "Watch here");
+  const syncUrl = () => { openA.href = n.url || "#"; openA.hidden = !n.url; vidBtn.hidden = !ytId(n.url); };
+  urlIn.addEventListener("input", syncUrl); syncUrl();
+  const tags = el("input", { type:"text", placeholder:"comma, separated, tags" }); tags.value = (n.tags || []).join(", ");
+  tags.oninput = () => { n.tags = tags.value.split(",").map(t => t.trim().replace(/^#/, "").toLowerCase()).filter(Boolean); save(); };
+  const stars = el("div", { class:"stars" });
+  const drawStars = () => { stars.innerHTML = ""; [1,2,3,4,5].forEach(v => stars.append(el("button", { class:v <= n.rating ? "on" : "", title:v + " / 5", onclick:() => { n.rating = n.rating === v ? 0 : v; save(); drawStars(); } }, "★"))); };
+  drawStars();
+  main.append(card("Source",
+    el("div", { class:"crow" }, el("div", { style:"flex:1" }, urlIn), openA, vidBtn), videoBox,
+    el("div", { class:"row" },
+      field("Type", sel(n, "type", (pro ? PRO_TYPES : REFLECT_TYPES).map(t => [t, t]))),
+      pro ? field("Authors", tIn(n, "authors", "Surname, A.; …")) : null,
+      pro ? field("Year", tIn(n, "pubYear", "2024", { cls:"narrow-in" })) : null,
+      pro ? field("Status", sel(n, "status", STATUSES.map(s => [s, s]))) : null),
+    el("div", { class:"row" }, field("Tags", tags), field("Linked goal", sel(n, "goalId", goalOptions())), field("Rating", stars))));
+  const urlFn = () => n.url;
+  const tsHelp = ytId(n.url) ? " Write a time like [12:30] to link to that moment in the video." : "";
+  if (pro){
+    main.append(card("Key ideas", mdEditor(n, "summary", "The main arguments, methods or findings…", urlFn)));
+    main.append(card("My thoughts", mdEditor(n, "thoughts", "How it connects to my work, what I agree or disagree with, what to try…", urlFn)));
+    main.append(card("Quotes & highlights", mdEditor(n, "quotes", "> A line worth remembering (p. 42)", urlFn)));
+  } else {
+    main.append(card("My thoughts", mdEditor(n, "thoughts", "What did this make me think or feel? What will I do differently?", urlFn)));
+    main.append(card("Key takeaways", mdEditor(n, "summary", "- One idea worth keeping", urlFn)));
+  }
+  main.append(el("div", { class:"help" }, "Formatting: **bold**, *italic*, - lists, > quotes, # headings, links." + tsHelp));
+  if (!n.title && !n.url) setTimeout(() => $(".title-input").focus(), 0);
+}
+
+/* ---------------- Search ---------------- */
+function pSearch(main, r){
+  main.append(pageHeader("Search", "Search everything", "Notes, goals, daily journals, weekly and monthly plans."));
+  const q = el("input", { type:"search", placeholder:"Type to search…", style:"font-size:18px;margin-bottom:20px" }); q.value = r.arg;
+  const out = el("div", {});
+  main.append(q, out);
+  const hl = (text, ql) => { const t = String(text || ""), i = t.toLowerCase().indexOf(ql); if (i < 0) return esc(t.slice(0, 140));
+    const s = Math.max(0, i - 50); return (s ? "…" : "") + esc(t.slice(s, i)) + "<mark>" + esc(t.slice(i, i + ql.length)) + "</mark>" + esc(t.slice(i + ql.length, i + ql.length + 90)) + "…"; };
+  function run(){
+    const ql = q.value.trim().toLowerCase(); out.innerHTML = "";
+    if (ql.length < 2){ out.append(el("div", { class:"empty" }, "Type at least two letters.")); return; }
+    const groups = {};
+    const add = (g, href, title, text) => { (groups[g] = groups[g] || []).push({ href, title, text }); };
+    const hit = (...xs) => xs.find(x => String(x || "").toLowerCase().includes(ql));
+    state.notes.forEach(n => { const m = hit(n.title, n.thoughts, n.summary, n.quotes, n.url, n.authors, (n.tags || []).join(" ")); if (m != null) add(n.kind === "pro" ? "Professional notes" : "Reflections", "#/note/" + n.id, noteTitle(n), m); });
+    state.goals.forEach(g => { const m = hit(g.title, g.why, ...(g.milestones || []).map(x => x.text)); if (m != null) add("Goals", "#/goals", `${g.title || "Untitled"} (${g.year})`, m); });
+    Object.entries(state.days).forEach(([d, o]) => { const m = hit(o.journal, o.grateful, ...o.priorities.map(x => x.text), ...o.todos.map(x => x.text), ...(o.blocks || []).map(x => x.text)); if (m != null) add("Days", "#/day/" + d, fmtDate(d), m); });
+    Object.entries(state.weeks).forEach(([d, o]) => { const m = hit(o.space, o.review.wins, o.review.lessons, o.review.next, ...o.goals.map(x => x.text), ...o.decisions.map(x => x.text)); if (m != null) add("Weeks", "#/week/" + d, "Week of " + fmtDate(d), m); });
+    Object.entries(state.months).forEach(([k, o]) => { const m = hit(o.focus, o.notes, o.review.moved, o.review.change, o.review.carry, ...o.goals.map(x => x.text)); if (m != null) add("Months", "#/month/" + k, MONTHS[+k.slice(5) - 1] + " " + k.slice(0, 4), m); });
+    state.misogis.forEach(x => { const m = hit(x.title, x.why, x.completion); if (m != null) add("Misogi", "#/misogi", `${x.title || "Misogi"} (${x.year})`, m); });
+    state.adventures.forEach(x => { const m = hit(x.title, x.with); if (m != null) add("Adventures", "#/adventures", `${x.title || x.with} (${x.year})`, m); });
+    if (!Object.keys(groups).length){ out.append(el("div", { class:"empty" }, "Nothing found.")); return; }
+    Object.entries(groups).forEach(([g, items]) => out.append(el("div", { class:"res-group" }, el("h3", {}, `${g} (${items.length})`),
+      ...items.slice(0, 30).map(it => el("a", { class:"res", href:it.href }, it.title, el("small", { html:hl(it.text, ql) }))))));
+  }
+  q.oninput = debounce(run, 150); run(); setTimeout(() => q.focus(), 0);
+}
+
+/* ---------------- Settings ---------------- */
+function pSettings(main){
+  main.append(pageHeader("Settings", "Settings & sync", "Everything is saved in this browser as you type. Connect a private GitHub repository to use the same planner on every device."));
+  main.append(card("Profile", el("div", { class:"row" },
+    field("Your name", tIn(state.meta, "name", "Name", { on:() => renderNav() })),
+    field("Year shown", (() => { const i = el("input", { type:"number", class:"narrow-in" }); i.value = state.meta.year; i.onchange = () => { const v = parseInt(i.value); if (v > 1900){ state.meta.year = v; save(); renderNav(); } }; return i; })()))));
+
+  const tok = localStorage.getItem(TOKEN_KEY) || "";
+  const o = el("input", { type:"text", placeholder:"your-github-username" }); o.value = sync.owner;
+  const rp = el("input", { type:"text", placeholder:"planner-data" }); rp.value = sync.repo;
+  const pt = el("input", { type:"text", placeholder:"data.json" }); pt.value = sync.path;
+  const tk = el("input", { type:"password", placeholder:tok ? "•••••• (saved on this device)" : "github_pat_…" });
+  const status = el("div", { class:"stat-line", id:"syncStatusBox" });
+  const auto = el("input", { type:"checkbox" }); auto.checked = sync.auto; auto.onchange = () => { sync.auto = auto.checked; saveSync(); };
+  const showStatus = () => { status.innerHTML = configured() ? `<span class="dot ${syncState.kind}"></span>Connected to <b>${esc(sync.owner)}/${esc(sync.repo)}</b> · ${esc(syncState.text)}` : `<span class="dot"></span>Not connected. Data is only on this device.`; };
+  showStatus(); settingsStatusHook = showStatus;
+  const connectBtn = el("button", { class:"btn primary", onclick:async () => {
+    connectBtn.disabled = true;
+    try { await connect(o.value, rp.value, pt.value, tk.value || tok); tk.value = ""; tk.placeholder = "•••••• (saved on this device)"; }
+    catch(e){ modal("Could not connect", esc(e.message || e), [{ label:"OK", cls:"primary" }]); }
+    connectBtn.disabled = false; showStatus();
+  } }, configured() ? "Save & reconnect" : "Connect & sync");
+  main.append(card("Sync across devices with GitHub",
+    el("div", { class:"row" }, field("GitHub username", o), field("Private repository", rp), field("File", pt)),
+    field("Access token (stored only in this browser, never in the data file)", tk),
+    el("div", { class:"toolbar", style:"margin-top:12px" }, connectBtn,
+      el("button", { class:"btn", onclick:() => syncNow(true) }, "Sync now"),
+      el("button", { class:"btn danger", onclick:() => { localStorage.removeItem(TOKEN_KEY); sync.sha = null; sync.lastSync = 0; saveSync(); updateSyncLine(); render(); toast("Disconnected on this device"); } }, "Disconnect this device"),
+      el("label", { class:"tag-moved", style:"display:flex;gap:6px;align-items:center" }, auto, "Sync automatically")),
+    status,
+    el("details", { style:"margin-top:12px" }, el("summary", { class:"linkbtn", style:"text-decoration:none" }, "How to set it up (once per device: about 2 minutes)"),
+      el("ol", { class:"steps", html:`
+        <li>Make sure there is a <b>private</b> repository for the data, for example <code>planner-data</code>.</li>
+        <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → Settings → Fine-grained tokens → Generate new token</a>.</li>
+        <li>Name it “Planner”, choose an expiration, and under <b>Repository access</b> pick <i>Only select repositories</i> → your data repository.</li>
+        <li>Under <b>Permissions → Repository permissions</b>, set <b>Contents</b> to <i>Read and write</i>. Nothing else is needed.</li>
+        <li>Generate, copy the token, paste it above and press <b>Connect &amp; sync</b>. Do the same on your phone and other computers.</li>
+        <li>Every sync is a commit, so the repository also keeps the full history of your planner.</li>` }))));
+
+  const file = el("input", { type:"file", accept:"application/json,.json", hidden:true });
+  file.onchange = () => importFile(file.files[0]);
+  const hasOld = !!localStorage.getItem(OLD_KEY);
+  main.append(card("Backup",
+    el("div", { class:"page-sub" }, "Download everything as one JSON file, or restore from a backup. Backups from the old Annual Journal are converted automatically."),
+    el("div", { class:"toolbar" }, el("button", { class:"btn", onclick:exportData }, "Export backup (.json)"),
+      el("button", { class:"btn", onclick:() => file.click() }, "Import backup"), file,
+      hasOld ? el("button", { class:"btn", onclick:() => { try { migrateOld(JSON.parse(localStorage.getItem(OLD_KEY)), state); save(); render(); toast("Imported entries from the old journal"); } catch(e){ toast("Import failed: " + e.message); } } }, "Import old journal from this browser") : null)));
+  main.append(card("Start over",
+    el("div", { class:"page-sub" }, "Erase all data on this device. If sync is connected, the next sync will also overwrite the cloud copy (its history stays in GitHub)."),
+    el("button", { class:"btn danger", onclick:() => modal("Erase everything?", "This removes all goals, plans and notes on this device. Export a backup first if you are unsure.",
+      [{ label:"Cancel" }, { label:"Export backup first", fn:() => { exportData(); return false; } }, { label:"Erase", cls:"primary", fn:() => { state = fresh(); save(); render(); toast("All data erased"); } }]) }, "Erase all data")));
+}
+function exportData(){
+  persist();
+  const blob = new Blob([JSON.stringify(state, null, 1)], { type:"application/json" });
+  const a = el("a", { href:URL.createObjectURL(blob), download:`planner-backup-${todayStr()}.json` });
+  document.body.append(a); a.click(); a.remove();
+}
+function importFile(f){
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    let j; try { j = JSON.parse(rd.result); } catch(e){ toast("That file is not valid JSON"); return; }
+    if (j.annualGoals || j.months && Array.isArray(j.months)){ migrateOld(j, state); save(); render(); toast("Old journal imported and merged"); return; }
+    if (j.v === 2){ modal("Replace with this backup?", `The backup was last changed ${j.updatedAt ? new Date(j.updatedAt).toLocaleString() : "at an unknown time"}. Your current data will be replaced.`,
+      [{ label:"Cancel" }, { label:"Replace", cls:"primary", fn:() => { state = normalize(j); save(); render(); toast("Backup restored"); } }]); return; }
+    toast("This file does not look like a planner backup");
+  };
+  rd.readAsText(f);
+}
+
+/* ---------------- Migration from the old Annual Journal ---------------- */
+function migrateOld(old, S){
+  const y = parseInt(old.meta && old.meta.year) || new Date().getFullYear();
+  if (old.meta && old.meta.name && !S.meta.name) S.meta.name = old.meta.name;
+  const OLDCAT = ["Relationships","Family","Fitness","Health","Business","Other","Other"];
+  const MAP = { Fitness:"Health & Fitness", Health:"Health & Fitness" };
+  (old.annualGoals || []).forEach((arr, ci) => (arr || []).forEach(g => {
+    const text = typeof g === "string" ? g : (g && g.text) || ""; if (!text.trim()) return;
+    const an = MAP[OLDCAT[ci]] || OLDCAT[ci] || "Other";
+    let a = S.areas.find(x => x.name.toLowerCase() === an.toLowerCase());
+    if (!a){ a = { id:uid(), name:an, color:nextColor(S), archived:false }; S.areas.push(a); }
+    const done = !!(g && typeof g === "object" && g.done);
+    S.goals.push({ id:uid(), year:y, areaId:a.id, title:text, why:"", target:"", status:done ? "done" : "active", progress:done ? 100 : 0, milestones:[] });
+  }));
+  const m = old.misogi;
+  if (m && (m.challenge || m.why || m.completion)) S.misogis.push({ id:uid(), year:y, title:m.challenge || "", why:m.why || "", completion:m.completion || "",
+    target:/^\d{4}-\d{2}-\d{2}$/.test(m.targetDate || "") ? m.targetDate : "", done:false,
+    milestones:(m.milestones || []).filter(p => p && (p[0] || p[1])).map(p => ({ id:uid(), text:(p[0] || "") + (p[1] ? ` (by ${p[1]})` : ""), due:"", done:false })) });
+  if (m && m.targetDate && !/^\d{4}-/.test(m.targetDate) && S.misogis.length) S.misogis[S.misogis.length - 1].completion += `\nTarget: ${m.targetDate}`;
+  (old.adventures || []).forEach(a => { if (a && (a.with || a.date)) S.adventures.push({ id:uid(), year:y, title:a.date && !/^\d{4}-/.test(a.date) ? a.date : "", with:a.with || "", date:/^\d{4}-\d{2}-\d{2}$/.test(a.date || "") ? a.date : "", done:!!a.done }); });
+  if (old.quarters && old.quarters.some(q => q && (q.habit || q.skill || q.learning)))
+    S.quarters[y] = old.quarters.map(q => [{ id:uid(), label:"Habit", text:q.habit || "" }, { id:uid(), label:"Skill", text:q.skill || "" }, { id:uid(), label:"Learning", text:q.learning || "" }]);
+  (old.months || []).forEach((mo, i) => {
+    if (!mo) return;
+    const key = `${y}-${pad(i + 1)}`, extra = [];
+    (mo.weeks || []).forEach((w, wi) => {
+      const parts = [];
+      const td = (w.todos || []).map((t, ti) => t && t.trim() ? `- [${w.todosDone && w.todosDone[ti] ? "x" : " "}] ${t}` : null).filter(Boolean);
+      if (td.length) parts.push("To-dos:\n" + td.join("\n"));
+      const dc = (w.decisions || []).filter(t => t && t.trim()).map(t => "- " + t); if (dc.length) parts.push("Decisions:\n" + dc.join("\n"));
+      const sp = (w.space || []).filter(t => t && t.trim()); if (sp.length) parts.push(sp.join("\n\n"));
+      if (parts.length) extra.push(`# Week ${wi + 1}\n` + parts.join("\n\n"));
+    });
+    const notes = (mo.notes || []).filter(t => t && t.trim()).concat(extra).join("\n\n");
+    const goals = (mo.goals || []).filter(g => g && g.bucket && g.bucket.trim()).map(g => ({ id:uid(), text:g.bucket + (g.due ? ` (due ${g.due})` : ""), due:"", done:false, goalId:"" }));
+    const rv = mo.review || {};
+    if (mo.focus || goals.length || notes || rv.movedForward || rv.needsChange || rv.carrying){
+      const t = monthObjIn(S, key);
+      t.focus = t.focus || mo.focus || ""; t.goals.push(...goals);
+      t.review.moved = t.review.moved || rv.movedForward || ""; t.review.change = t.review.change || rv.needsChange || ""; t.review.carry = t.review.carry || rv.carrying || "";
+      t.notes = [t.notes, notes].filter(Boolean).join("\n\n");
+    }
+    const days = (mo.habitDays || []).map((v, d) => v ? d : -1).filter(d => d >= 0 && d < daysIn(y, i));
+    if ((mo.habitTarget || "").trim() || days.length){
+      const name = (mo.habitTarget || "").trim() || "Daily habit";
+      let hb = S.habits.find(x => x.name.toLowerCase() === name.toLowerCase());
+      if (!hb){ hb = { id:uid(), name, note:"", archived:false, log:{} }; S.habits.push(hb); }
+      days.forEach(d => hb.log[`${key}-${pad(d + 1)}`] = true);
+    }
+  });
+  const ye = old.yearEnd;
+  if (ye && Object.values(ye).some(Boolean)) S.yearEnd[y] = { misogi:ye.misogiOutcome || "", adventures:ye.adventuresRemember || "", habits:ye.habitsKept || "", continue:ye.continue || "", letgo:ye.changeOrLetGo || "", carry:ye.carryForward || "" };
+  S.meta.year = y; S.meta.migratedOld = true;
+  return S;
+}
+function monthObjIn(S, k){ return S.months[k] || (S.months[k] = { focus:"", goals:[], review:{ moved:"", change:"", carry:"" }, notes:"" }); }
+
+/* =====================================================================
+   GitHub sync: one JSON file in a private repository
+   ===================================================================== */
+let syncState = { kind:"", text:"" }, syncing = false, syncAgain = false, syncTimer = null, settingsStatusHook = null;
+const token = () => localStorage.getItem(TOKEN_KEY) || "";
+const configured = () => !!(sync.owner && sync.repo && token());
+const filePath = () => (sync.path || "data.json").split("/").map(encodeURIComponent).join("/");
+function setSync(kind, text){ syncState = { kind, text }; updateSyncLine(); settingsStatusHook && $("#syncStatusBox") && settingsStatusHook(); }
+function updateSyncLine(){
+  const l = $("#syncLine"), top = $("#topSync");
+  const kind = configured() ? syncState.kind : "";
+  if (top) top.className = "dot " + kind;
+  if (!l) return;
+  l.innerHTML = configured() ? `<span class="dot ${kind}"></span>${esc(syncState.text || "Sync ready")}` : `<span class="dot"></span><a href="#/settings">Only on this device · set up sync</a>`;
+}
+async function gh(method, path, body){
+  return fetch("https://api.github.com" + path, { method, cache:"no-store",
+    headers:Object.assign({ Authorization:"Bearer " + token(), Accept:"application/vnd.github+json", "X-GitHub-Api-Version":"2022-11-28" }, body ? { "Content-Type":"application/json" } : {}),
+    body:body ? JSON.stringify(body) : undefined });
+}
+function b64enc(str){ const b = new TextEncoder().encode(str); let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); }
+const b64dec = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, "")), c => c.charCodeAt(0)));
+async function ghError(r){ let m = ""; try { m = (await r.json()).message; } catch(e){}
+  if (r.status === 401) return new Error("GitHub rejected the token (expired or wrong). Paste a new one in Settings.");
+  if (r.status === 403) return new Error("The token is not allowed to do this. It needs Contents: Read and write on the data repository. " + m);
+  if (r.status === 404) return new Error(`Repository ${sync.owner}/${sync.repo} not found, or the token cannot see it.`);
+  return new Error(`GitHub error ${r.status}: ${m}`); }
+async function pullRemote(){
+  const r = await gh("GET", `/repos/${sync.owner}/${sync.repo}/contents/${filePath()}`);
+  if (r.status === 404){ const rr = await gh("GET", `/repos/${sync.owner}/${sync.repo}`); if (rr.ok) return null; throw await ghError(rr); }
+  if (!r.ok) throw await ghError(r);
+  const j = await r.json(); let content = j.content;
+  if (!content){ const b = await gh("GET", `/repos/${sync.owner}/${sync.repo}/git/blobs/${j.sha}`); if (!b.ok) throw await ghError(b); content = (await b.json()).content; }
+  return { data:JSON.parse(b64dec(content)), sha:j.sha };
+}
+async function pushRemote(sha){
+  if (persistTimer) persist();
+  const ver = state.updatedAt;
+  const body = { message:`Planner update ${new Date().toISOString().slice(0, 16).replace("T", " ")}`, content:b64enc(JSON.stringify(state)) };
+  if (sha) body.sha = sha;
+  const r = await gh("PUT", `/repos/${sync.owner}/${sync.repo}/contents/${filePath()}`, body);
+  if (r.status === 409 || r.status === 422){ const e = new Error("conflict"); e.conflict = true; throw e; }
+  if (!r.ok) throw await ghError(r);
+  const j = await r.json();
+  sync.sha = j.content.sha; sync.dirty = state.updatedAt !== ver; sync.lastSync = Date.now(); saveSync();
+  if (sync.dirty) scheduleSync();
+}
+function adopt(remote){
+  state = normalize(remote.data); sync.sha = remote.sha; sync.dirty = false; sync.lastSync = Date.now();
+  localStorage.setItem(KEY, JSON.stringify(state)); saveSync(); render();
+}
+const timeNow = () => new Date().toLocaleTimeString([], { hour:"2-digit", minute:"2-digit" });
+async function syncNow(manual){
+  if (!configured()){ if (manual === true) toast("Set up sync in Settings first"); return; }
+  if (syncing){ syncAgain = true; return; }
+  syncing = true; clearTimeout(syncTimer); setSync("busy", "Syncing…");
+  try {
+    const remote = await pullRemote();
+    if (!remote){ await pushRemote(null); }
+    else if (remote.sha === sync.sha){ if (sync.dirty) await pushRemote(remote.sha); }
+    else if (!sync.dirty){ adopt(remote); }
+    else { syncing = false; return resolveConflict(remote); }
+    setSync("ok", "Synced " + timeNow());
+    if (manual === true) toast("Synced with GitHub");
+  } catch(e){
+    if (e.conflict){ syncing = false; syncAgain = true; }
+    else { console.error(e); setSync("err", "Sync failed: " + (e.message || e)); if (manual === true) toast("Sync failed: " + (e.message || e)); }
+  }
+  syncing = false;
+  if (syncAgain){ syncAgain = false; setTimeout(() => syncNow(), 1500); }
+}
+function resolveConflict(remote){
+  setSync("err", "Needs your choice");
+  const when = remote.data.updatedAt ? new Date(remote.data.updatedAt).toLocaleString() : "unknown time";
+  const mine = state.updatedAt ? new Date(state.updatedAt).toLocaleString() : "unknown time";
+  modal("Two versions to choose from", `This device has changes that were not synced yet (last edit ${esc(mine)}), and the cloud copy was changed on another device (last edit ${esc(when)}).<br><br>Choose which one to keep. The other is saved as a backup file first, so nothing is lost.`, [
+    { label:"Keep this device's version", fn:() => { exportData(); pushRemote(remote.sha).then(() => setSync("ok", "Synced " + timeNow())).catch(e => setSync("err", "Sync failed: " + e.message)); } },
+    { label:"Use the cloud version", cls:"primary", fn:() => { exportData(); adopt(remote); setSync("ok", "Synced " + timeNow()); } }
+  ]);
+}
+function scheduleSync(){
+  if (!configured() || !sync.auto) return;
+  clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNow(), 8000);
+  setSync("busy", "Changes waiting to sync");
+}
+async function connect(owner, repo, path, tok){
+  owner = owner.trim(); repo = repo.trim(); tok = (tok || "").trim();
+  if (!owner || !repo || !tok) throw new Error("Please fill in the username, the repository and the token.");
+  const changed = owner !== sync.owner || repo !== sync.repo || (path || "data.json") !== sync.path;
+  sync.owner = owner; sync.repo = repo; sync.path = (path || "").trim() || "data.json";
+  if (changed) sync.sha = null;
+  localStorage.setItem(TOKEN_KEY, tok); saveSync();
+  const r = await gh("GET", `/repos/${owner}/${repo}`);
+  if (!r.ok){ const e = await ghError(r); throw e; }
+  const j = await r.json();
+  if (!j.private) modal("This repository is public", `<b>${esc(owner)}/${esc(repo)}</b> can be read by anyone. Make it private on GitHub (Settings → Danger zone → Change visibility) before syncing personal data.`, [{ label:"OK", cls:"primary" }]);
+  await syncNow(true);
+}
+document.addEventListener("visibilitychange", () => {
+  if (!configured()) return;
+  if (document.visibilityState === "hidden"){ if (persistTimer) persist(); if (sync.dirty) syncNow(); }
+  else syncNow();
+});
+setInterval(() => {
+  const a = document.activeElement, typing = a && /INPUT|TEXTAREA|SELECT/.test(a.tagName);
+  if (configured() && document.visibilityState === "visible" && !sync.dirty && !typing && !$(".modal-bg")) syncNow();
+}, 120000);
+
+/* ---------------- Start ---------------- */
+(function start(){
+  if (!localStorage.getItem(KEY)){
+    const old = localStorage.getItem(OLD_KEY);
+    if (old){ try { migrateOld(JSON.parse(old), state); save(); setTimeout(() => toast("Your entries from the old Annual Journal were imported"), 400); } catch(e){ console.error(e); } }
+  }
+  render();
+  if (configured()) syncNow();
+})();
+</script>
+</body>
+</html>
