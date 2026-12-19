@@ -110,6 +110,7 @@
   .crow.moved input[type=text]{ color:var(--muted); font-style:italic; }
   .tag-moved{ font-family:var(--sans); font-size:11px; color:var(--muted); white-space:nowrap; }
   .meta-in{ width:140px !important; flex:0 0 auto; font-family:var(--sans) !important; font-size:13px !important; }
+  .meta-note{ font-family:var(--sans) !important; font-size:12.5px !important; color:var(--sub) !important; border-bottom-style:dotted !important; }
   .narrow-in{ width:88px !important; flex:0 0 auto; }
   .goal-link{ width:auto !important; max-width:200px; flex:0 0 auto; font-size:12px !important; color:var(--sub); }
   .num-badge{ display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:50%; background:var(--accent-bg); color:var(--gold); font-family:var(--sans); font-size:11px; font-weight:bold; flex:0 0 auto; }
@@ -369,7 +370,8 @@ function fresh(){
     meta:{ name:"", year:new Date().getFullYear(), created:Date.now() },
     areas: DEFAULT_AREAS.map((n,i) => ({ id:uid(), name:n, color:PALETTE[i], archived:false })),
     goals:[], misogis:[], adventures:[], quarters:{}, habits:[], metrics:[],
-    days:{}, weeks:{}, months:{}, yearEnd:{}, notes:[]
+    days:{}, weeks:{}, months:{}, yearEnd:{}, notes:[], habitIdeas:[],
+    training:{ routines:[], schedule:["","","","","","",""], sessions:[], target:4 }
   };
 }
 function normalize(s){
@@ -377,6 +379,7 @@ function normalize(s){
   for (const k in d) if (s[k] === undefined) s[k] = d[k];
   s.meta = Object.assign(d.meta, s.meta || {});
   s.meta.year = parseInt(s.meta.year) || new Date().getFullYear();
+  s.training = Object.assign(d.training, s.training || {});
   return s;
 }
 function load(){ try { const raw = localStorage.getItem(KEY); if (raw) return normalize(JSON.parse(raw)); } catch(e){ console.error(e); } return fresh(); }
@@ -618,7 +621,7 @@ const roundTop = (x, y, w, hgt, r) => `M${x},${y+hgt}V${y+r}Q${x},${y} ${x+r},${
 /* Vertical bars: data [{label, value, tip, cur}] */
 function barChart(w, data, o = {}){
   const H = o.height || 170, L = 34, R = 6, T = 10, B = 22, iw = w - L - R, ih = H - T - B;
-  const max = o.max ?? Math.max(1, ...data.map(d => d.value || 0));
+  const max = o.max ?? Math.max(1, o.target || 0, ...data.map(d => d.value || 0));
   const step = niceStep(max, 4), top = o.max ?? Math.ceil(max / step) * step;
   const n = data.length, slot = iw / n, bw = Math.max(3, Math.min(30, slot - 4));
   let s = `<svg width="${w}" height="${H}" class="chart" role="img">`;
@@ -633,6 +636,10 @@ function barChart(w, data, o = {}){
     s += `<rect x="${L + slot * i}" y="${T}" width="${slot}" height="${ih}" fill="transparent" data-tip="${esc(d.tip)}"/>`;
     if (i % every === 0) s += `<text x="${x + bw / 2}" y="${H - 6}" class="ax" text-anchor="middle">${esc(d.label)}</text>`;
   });
+  if (o.target != null && top){
+    const ty = T + ih - ih * o.target / top;
+    s += `<line x1="${L}" x2="${w-R}" y1="${ty}" y2="${ty}" class="target" style="pointer-events:none"/><text x="${w-R}" y="${ty-5}" class="tlabel" text-anchor="end" style="pointer-events:none">Target ${fmtNum(o.target)}</text>`;
+  }
   const svg = h(s + "</svg>"); bindTips(svg); return svg;
 }
 
@@ -784,10 +791,10 @@ const noteTitle = n => (n.title || "").trim() || hostOf(n.url) || "Untitled note
 function route(){ const p = location.hash.replace(/^#\/?/, "").split("/"); return { page:p[0] || "dashboard", arg:decodeURIComponent(p[1] || "") }; }
 const NAV = [
   ["Overview", [["dashboard","Dashboard"]]],
-  ["Plan", [["today","Today"],["week","This week"],["month","Month"],["goals","Goals"],["habits","Habits"],["trackers","Trackers"]]],
+  ["Plan", [["today","Today"],["week","This week"],["month","Month"],["goals","Goals"],["habits","Habits"],["training","Training"],["trackers","Trackers"]]],
   ["Year", [["misogi","Misogi"],["adventures","Adventures"],["quarters","Quarters"],["yearend","Year-end review"]]],
   ["Notes", [["reflections","Reflections"],["library","Professional"]]],
-  ["", [["settings","Settings & sync"]]]
+  ["", [["templates","Templates"],["settings","Settings & sync"]]]
 ];
 function activeNav(r){
   if (r.page === "note"){ const n = state.notes.find(x => x.id === r.arg); return n && n.kind === "pro" ? "library" : "reflections"; }
@@ -818,7 +825,7 @@ $("#scrim").onclick = closeNav;
 
 const PAGES = {
   dashboard:pDashboard, today:pDay, day:pDay, week:pWeek, month:pMonth, goals:pGoals, habits:pHabits, trackers:pTrackers,
-  misogi:pMisogi, adventures:pAdventures, quarters:pQuarters, yearend:pYearEnd,
+  training:pTraining, templates:pTemplates, misogi:pMisogi, adventures:pAdventures, quarters:pQuarters, yearend:pYearEnd,
   reflections:m => pNotes(m, "reflection"), library:m => pNotes(m, "pro"), note:pNote, search:pSearch, settings:pSettings
 };
 function render(){
@@ -867,7 +874,8 @@ function pDashboard(main){
     tile(`${done}<small> / ${goals.length}</small>`, "Goals completed"),
     tile(ws.rate == null ? "–" : `${ws.rate}<small>%</small>`, `This week: ${ws.d} of ${ws.t} tasks done`),
     tile(`${hDone}<small> / ${ah.length}</small>`, "Habits done today"),
-    tile(String(notesM), "Notes written this month")));
+    tile(String(notesM), "Notes written this month"),
+    tile(`${trainingWeek(mondayOf(today)).n}<small> / ${trn().target}</small>`, "Workouts this week")));
 
   // Today + upcoming
   const day = state.days[today];
@@ -933,7 +941,12 @@ function pDashboard(main){
 
   // Notes per month
   const counts = MONTHS.map((_, i) => state.notes.filter(n => { const d = new Date(n.created); return d.getFullYear() === y && d.getMonth() === i; }));
-  main.append(chartCard("Notes and reflections", `Notes created per month in ${y}`,
+  const lastRow = el("div", { class:trn().routines.length ? "grid-2" : "", style:"margin-bottom:18px" });
+  if (trn().routines.length) lastRow.append(chartCard("Training", `Sessions per week, last 12 weeks · target ${trn().target}`,
+    w => barChart(w, weeks.map(m => { const x = trainingWeek(m); return { label:fmtShort(m), value:x.n, cur:m === mon, tip:`Week of ${fmtDate(m)}<br><b>${x.n}</b> sessions · ${x.min} min` }; }), { target:trn().target }),
+    () => [["Week of", "Sessions", "Minutes"], weeks.map(m => { const x = trainingWeek(m); return [fmtDate(m), x.n, x.min]; })]));
+  main.append(lastRow);
+  lastRow.append(chartCard("Notes and reflections", `Notes created per month in ${y}`,
     w => barChart(w, counts.map((arr, i) => ({ label:MON3[i], value:arr.length, cur:`${y}-${pad(i+1)}` === today.slice(0, 7),
       tip:`${MONTHS[i]} ${y}<br><b>${arr.length}</b> notes (${arr.filter(n => n.kind === "reflection").length} reflections, ${arr.filter(n => n.kind === "pro").length} professional)` }))),
     () => [["Month", "Reflections", "Professional", "Total"], counts.map((arr, i) => [MONTHS[i], arr.filter(n => n.kind === "reflection").length, arr.filter(n => n.kind === "pro").length, arr.length])]));
@@ -991,6 +1004,7 @@ function pDay(main, r){
       if (i.value === ""){ if (k >= 0) m.entries.splice(k, 1); } else if (k >= 0) m.entries[k].value = parseFloat(i.value); else m.entries.push({ date:d, value:parseFloat(i.value) }); save(); };
     tc.append(el("div", { class:"crow", style:"margin:4px 0" }, el("span", { style:"flex:1;font-family:var(--sans);font-size:14px" }, m.name), i, el("span", { class:"tag-moved", style:"width:40px" }, m.unit || "")));
   });
+  main.append(trainingCard(d));
   main.append(el("div", { class:"grid-2", style:"margin-bottom:18px" }, hc, tc));
 
   const moods = el("div", { class:"moods" }, ...[1,2,3,4,5].map(v => { const b = el("button", { class:day.mood === v ? "on" : "", title:["","Rough","Low","Okay","Good","Great"][v] }, String(v));
@@ -1173,6 +1187,8 @@ function goalRow(g, onUpd){
 function pHabits(main){
   const y = Y();
   main.append(pageHeader("Habits", "Small things, every day", "Add the habits you want to build. Check them off on the Today page, or click any day in the grid below."));
+  main.append(el("div", { class:"toolbar" }, el("a", { class:"btn small", href:"#/templates" }, "Browse habit templates →"),
+    el("span", { class:"tag-moved" }, "Habits marked “auto” tick themselves when you log a training session.")));
   main.append(listEditor({ arr:state.habits, create:() => ({ id:uid(), name:"", note:"", archived:false, log:{} }), addLabel:"+ New habit",
     limit:5, limitMsg:MSG.habits, count:() => activeHabits().length, empty:"No habits yet. Try something like “Read 20 minutes” or “Walk 8,000 steps”.",
     render:hb => {
@@ -1182,6 +1198,7 @@ function pHabits(main){
       upd();
       const c = el("div", { class:"card", style:"margin:2px 0 12px" + (hb.archived ? ";opacity:.6" : "") },
         el("div", { class:"crow" }, tIn(hb, "name", "Habit name", { cls:"", on:() => {} }),
+          hb.auto === "training" ? el("span", { class:"tag", title:"Ticks itself when you log a training session" }, "auto") : null,
           el("label", { class:"tag-moved", style:"display:flex;gap:5px;align-items:center;cursor:pointer" }, cBox(hb, "archived", () => render()), "Archive")),
         tIn(hb, "note", "Why, or the minimum version (optional)", { cls:"" }),
         stats,
@@ -1673,6 +1690,321 @@ setInterval(() => {
   const a = document.activeElement, typing = a && /INPUT|TEXTAREA|SELECT/.test(a.tagName);
   if (configured() && document.visibilityState === "visible" && !sync.dirty && !typing && !$(".modal-bg")) syncNow();
 }, 120000);
+
+/* =====================================================================
+   TRAINING
+   ===================================================================== */
+const KINDS = ["Strength","Yoga","Mobility","Cardio","Other"];
+const trn = () => state.training;
+const routineById = id => trn().routines.find(r => r.id === id);
+const sessionsOn = d => trn().sessions.filter(s => s.date === d);
+const scheduledFor = d => { const id = trn().schedule[(parseYmd(d).getDay() + 6) % 7]; return id ? routineById(id) : null; };
+function trainingWeek(mon){ let n = 0, min = 0; for (let i = 0; i < 7; i++) sessionsOn(addDays(mon, i)).forEach(s => { n++; min += +s.minutes || 0; }); return { n, min }; }
+function setTrainingHabits(d){ const any = sessionsOn(d).length > 0; state.habits.filter(h => h.auto === "training").forEach(h => { if (any) h.log[d] = true; else delete h.log[d]; }); }
+function logSession(d, r, extra = {}){
+  trn().sessions.push(Object.assign({ id:uid(), date:d, routineId:r ? r.id : "", name:r ? r.name : "Workout", minutes:r ? (+r.minutes || 0) : 0, notes:"" }, extra));
+  setTrainingHabits(d); save();
+}
+function unlogSession(s){ withUndo(() => { const a = trn().sessions; a.splice(a.indexOf(s), 1); setTrainingHabits(s.date); }, "Session removed"); }
+function routineDetails(r, open){
+  return el("details", { style:"margin-top:4px", open:open || null }, el("summary", { class:"linkbtn", style:"text-decoration:none" }, `Show the ${r.exercises.length} exercises`),
+    r.desc ? el("div", { class:"help", style:"margin:6px 0" }, r.desc) : null,
+    el("div", { class:"list-plain", style:"margin-top:4px" }, ...r.exercises.filter(e => (e.name || "").trim()).map(e =>
+      el("div", { class:"li" }, el("span", { style:"flex:1" }, e.name, e.notes ? el("div", { class:"help", style:"margin:2px 0 0" }, e.notes) : null),
+        el("span", { style:"color:var(--sub);font-size:12.5px;white-space:nowrap" }, e.dose || "")))));
+}
+function trainingCard(d){
+  const c = card("Training");
+  if (!trn().routines.length){ c.append(el("div", { class:"empty" }, "No training plan yet. "), el("a", { class:"linkbtn", href:"#/templates" }, "Add the home training template →")); return c; }
+  const r = scheduledFor(d), done = sessionsOn(d);
+  done.forEach(s => c.append(el("div", { class:"crow", style:"margin:4px 0" },
+    el("span", { style:"flex:1;font-family:var(--sans);font-size:14px" }, "✓ " + s.name + (s.minutes ? ` · ${s.minutes} min` : "")),
+    el("button", { class:"linkbtn", onclick:() => { unlogSession(s); render(); } }, "Undo"))));
+  if (r && !done.some(s => s.routineId === r.id)){
+    c.append(el("div", { class:"stat-line" }, "Planned: ", el("b", {}, r.name), ` · ${r.minutes || 0} min`), routineDetails(r));
+    c.append(el("button", { class:"btn small primary", style:"margin-top:8px", onclick:() => { logSession(d, r); render(); toast("Nice work. Session logged."); } }, "Mark done"));
+  } else if (!r && !done.length) c.append(el("div", { class:"stat-line" }, "Rest day on your plan. A walk still counts."));
+  const s = el("select", { class:"goal-link", style:"margin-top:10px" });
+  s.append(el("option", { value:"" }, "Log another session…"));
+  trn().routines.forEach(x => s.append(el("option", { value:x.id }, x.name)));
+  s.onchange = () => { const x = routineById(s.value); if (x){ logSession(d, x); render(); } };
+  c.append(el("div", {}, s));
+  return c;
+}
+const PROGRESS_TEXT = `- **Start with two strength sessions a week**, plus yoga or walks. Go up to three after a month or two.
+- **Add one rep at a time.** When every set reaches the top of the range with good form, move to the harder version.
+- **Push-ups:** hands on a table (incline) → floor → feet on a chair (decline).
+- **Pull-ups:** dead hang → slow negatives (5 s down) → band-assisted → full pull-ups.
+- **Yoga:** slow nasal breathing, never force a stretch. Flexibility comes over weeks, not days.
+- **Every 4 weeks** test max push-ups, max pull-ups and plank hold, and log them in Trackers.
+- **Soreness is normal, sharp or joint pain is not.** Stop and rest. Check with your GP before hard training if you have any health concerns.`;
+function pTraining(main){
+  const T = trn(), today = todayStr(), mon = mondayOf(today), wk = trainingWeek(mon), yr = new Date().getFullYear();
+  main.append(pageHeader("Training", "Home training plan", "Strength with push-ups and pull-ups, yoga flows, mobility and walks. Plan the week, follow a routine, log each session."));
+  if (!T.routines.length) main.append(el("div", { class:"banner" }, el("span", {}, "Start with a ready-made home plan: two strength routines, a yoga flow, quick mobility and walks."), el("a", { class:"btn small primary", href:"#/templates" }, "Open templates")));
+  let streak = wk.n >= T.target ? 1 : 0;
+  for (let m = addDays(mon, -7), i = 0; i < 260 && trainingWeek(m).n >= T.target; m = addDays(m, -7), i++) streak++;
+  main.append(el("div", { class:"tiles" },
+    tile(`${wk.n}<small> / ${T.target}</small>`, "Sessions this week"), tile(`${wk.min}<small> min</small>`, "Training time this week"),
+    tile(String(streak), "Weeks in a row on target"), tile(String(T.sessions.filter(s => s.date.startsWith(yr + "-")).length), `Sessions in ${yr}`)));
+
+  const grid = el("div", { class:"weekgrid", style:"margin:0" });
+  for (let i = 0; i < 7; i++){
+    const d = addDays(mon, i), r = scheduledFor(d), ss = sessionsOn(d);
+    const col = el("div", { class:"wday" + (d === today ? " today" : "") }, el("a", { class:"dh", href:"#/day/" + d }, el("b", {}, DOW[i].slice(0, 3)), el("span", {}, parseYmd(d).getDate())),
+      el("div", { style:"color:var(--sub);margin-bottom:4px" }, r ? r.name : "Rest"));
+    ss.forEach(s => col.append(el("div", { class:"it" }, el("span", {}, "✓ " + s.name))));
+    if (r && !ss.some(s => s.routineId === r.id) && d <= today) col.append(el("button", { class:"btn small", style:"margin-top:6px", onclick:() => { logSession(d, r); render(); } }, "Mark done"));
+    grid.append(col);
+  }
+  main.append(card("This week", grid));
+
+  const opts = [["", "Rest"]].concat(T.routines.map(r => [r.id, r.name || "Untitled routine"]));
+  const sch = el("div", { class:"grid-2", style:"gap:2px 24px" });
+  DOW.forEach((dn, i) => sch.append(el("div", { class:"crow" }, el("span", { style:"width:96px;font-family:var(--sans);font-size:13px" }, dn), sel(T.schedule, String(i), opts, () => render()))));
+  main.append(card("Weekly plan", sch, el("div", { class:"crow", style:"margin-top:14px" }, el("span", { class:"tag-moved" }, "Weekly target (sessions)"),
+    tIn(T, "target", "", { type:"number", cls:"narrow-in", on:v => { if (!v || v < 1) T.target = 1; } }))));
+
+  const weeks = []; for (let i = 11; i >= 0; i--) weeks.push(addDays(mon, -7 * i));
+  main.append(el("div", { class:"grid-2", style:"margin-bottom:18px" },
+    chartCard("Sessions per week", `Last 12 weeks · target ${T.target}`,
+      w => barChart(w, weeks.map(m => { const x = trainingWeek(m); return { label:fmtShort(m), value:x.n, cur:m === mon, tip:`Week of ${fmtDate(m)}<br><b>${x.n}</b> sessions · ${x.min} min` }; }), { target:T.target }),
+      () => [["Week of", "Sessions", "Minutes"], weeks.map(m => { const x = trainingWeek(m); return [fmtDate(m), x.n, x.min]; })]),
+    chartCard("Minutes per week", "Last 12 weeks",
+      w => barChart(w, weeks.map(m => { const x = trainingWeek(m); return { label:fmtShort(m), value:x.min, cur:m === mon, tip:`Week of ${fmtDate(m)}<br><b>${x.min}</b> minutes` }; })))));
+
+  main.append(el("div", { class:"page-kicker", style:"margin:26px 0 10px" }, "Routines · click one to open, edit or log it"));
+  main.append(listEditor({ arr:T.routines, addLabel:"+ New routine", empty:"No routines yet.",
+    create:() => ({ id:uid(), name:"", kind:"Strength", minutes:30, desc:"", exercises:[] }),
+    render:r => el("details", { class:"card", style:"margin:2px 0 10px", open:!r.name || null },
+      el("summary", {}, `${r.name || "New routine"} · ${r.kind} · ${r.minutes || 0} min`),
+      el("div", { class:"row" }, field("Name", tIn(r, "name", "e.g. Strength A")), field("Type", sel(r, "kind", KINDS.map(k => [k, k]))),
+        field("Minutes", tIn(r, "minutes", "", { type:"number", cls:"narrow-in" }))),
+      field("How to do it", tArea(r, "desc", "Rest times, how to progress…")),
+      el("label", { class:"field-label" }, "Exercises"),
+      listEditor({ arr:r.exercises, addLabel:"+ Exercise", create:() => ({ id:uid(), name:"", dose:"", notes:"" }),
+        render:e => el("div", { style:"margin-bottom:6px" }, el("div", { class:"crow" }, tIn(e, "name", "Exercise"), tIn(e, "dose", "3 × 10", { cls:"meta-in" })),
+          tIn(e, "notes", "Tip, or easier and harder versions (optional)", { cls:"meta-note" })) }),
+      el("button", { class:"btn small", style:"margin-top:10px", onclick:() => { logSession(today, r); render(); toast("Logged for today"); } }, "Log this routine today")) }));
+
+  const logC = card("Session log");
+  const recent = T.sessions.slice().sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 12);
+  if (!recent.length) logC.append(el("div", { class:"empty" }, "No sessions logged yet."));
+  recent.forEach(s => logC.append(el("div", { class:"crow", style:"margin:3px 0" }, el("span", { class:"tag-moved", style:"width:80px" }, fmtShort(s.date)),
+    el("span", { style:"width:200px;font-family:var(--sans);font-size:13.5px;flex:0 0 auto" }, s.name), tIn(s, "minutes", "min", { type:"number", cls:"narrow-in" }),
+    tIn(s, "notes", "How did it feel? Reps reached?"), el("button", { class:"x", style:"opacity:1", title:"Remove", onclick:() => { unlogSession(s); render(); } }, "×"))));
+  const oD = el("input", { type:"date", value:today, class:"meta-in" }), oN = el("input", { type:"text", placeholder:"Other activity (football, hike, swim…)" }), oM = el("input", { type:"number", placeholder:"min", class:"narrow-in" });
+  logC.append(el("div", { class:"crow", style:"margin-top:12px;flex-wrap:wrap" }, oD, oN, oM,
+    el("button", { class:"btn small primary", onclick:() => { if (!oN.value.trim() || !oD.value) return; logSession(oD.value, null, { name:oN.value.trim(), minutes:+oM.value || 0 }); render(); } }, "Log")));
+  main.append(logC);
+  main.append(card("How to progress safely", el("div", { class:"md", html:md(PROGRESS_TEXT) })));
+}
+
+/* =====================================================================
+   TEMPLATES: packs and habit library
+   ===================================================================== */
+const ROUTINE_TPL = {
+  strA:{ name:"Strength A · push & legs", kind:"Strength", minutes:30, desc:"Warm up first. Rest 60–90 s between sets. Stop each set 1–2 reps before failure. When all sets feel easy, move to the harder version.", ex:[
+    ["Warm-up: joint circles, cat-cow, 20 jumping jacks", "5 min", ""],
+    ["Push-ups", "3 × 8–15", "Too hard: hands on a table (incline). Too easy: feet on a chair (decline)."],
+    ["Squats", "3 × 15", "Harder: split squats, 3 × 10 each leg."],
+    ["Pike push-ups", "3 × 6–10", "For the shoulders. Hips high, head moves toward the floor."],
+    ["Glute bridge", "3 × 15", "Harder: single leg, 3 × 10 each side."],
+    ["Plank", "3 × 30–60 s", "Squeeze glutes, ribs down."]] },
+  strB:{ name:"Strength B · pull & hinge", kind:"Strength", minutes:30, desc:"Needs a pull-up bar (a doorway bar is fine). No bar yet: do table rows and dead hangs from a sturdy frame. Rest about 90 s.", ex:[
+    ["Warm-up: arm circles, towel pull-aparts, 10 squats", "5 min", ""],
+    ["Pull-ups", "4 × as many as clean, stop 1 short", "Cannot do one yet: 5 slow negatives (jump up, lower in 5 s) or band-assisted."],
+    ["Inverted rows under a sturdy table", "3 × 8–12", "Walk your feet forward to make it harder."],
+    ["Reverse lunges", "3 × 10 each leg", ""],
+    ["Single-leg Romanian deadlift", "3 × 8 each leg", "Hold a backpack or water bottles for load."],
+    ["Dead bug", "3 × 10 each side", "Lower back stays on the floor."],
+    ["Side plank", "2 × 30 s each side", ""]] },
+  yoga:{ name:"Yoga flow · 25 min", kind:"Yoga", minutes:25, desc:"Slow nasal breathing. Hold each pose about 5 breaths unless noted. Never force a stretch.", ex:[
+    ["Sun Salutation A (Surya Namaskar A)", "3–5 rounds", "One breath per movement. Start slowly."],
+    ["Warrior I (Virabhadrasana I)", "5 breaths each side", ""],
+    ["Warrior II (Virabhadrasana II)", "5 breaths each side", ""],
+    ["Triangle (Trikonasana)", "5 breaths each side", ""],
+    ["Low lunge (Anjaneyasana)", "5 breaths each side", "Very good after long sitting."],
+    ["Downward dog (Adho Mukha Svanasana)", "5 breaths", "Bend the knees freely."],
+    ["Cobra (Bhujangasana)", "3 × 3 breaths", ""],
+    ["Bridge (Setu Bandhasana)", "3 × 5 breaths", ""],
+    ["Seated forward fold (Paschimottanasana)", "8 breaths", ""],
+    ["Supine twist", "5 breaths each side", ""],
+    ["Child's pose (Balasana), then Savasana", "1 min + 3 min", ""]] },
+  mob:{ name:"Quick mobility · 10 min", kind:"Mobility", minutes:10, desc:"For busy days or between classes. Something beats nothing.", ex:[
+    ["Cat-cow", "10 slow reps", ""], ["Hip flexor stretch", "45 s each side", ""], ["Thoracic rotations (open book)", "8 each side", ""],
+    ["90/90 hip switches", "10 total", ""], ["Dead hang from the bar", "3 × 20–30 s", "No bar: doorway chest stretch."], ["Deep squat hold", "1 min", "Hold a door frame if needed."]] },
+  walk:{ name:"Brisk walk or easy run", kind:"Cardio", minutes:40, desc:"Easy effort: you can talk but not sing. Walking with family counts.", ex:[["Brisk walk, cycle or easy jog", "30–45 min", ""]] }
+};
+const HABIT_LIB = [
+  ["Foundations", [["Plan tomorrow (5 min)", "Set 3 priorities on the Today page each evening."], ["In bed by 23:00", "Aim for 7+ hours of sleep."], ["Walk 8,000 steps", "Or a 30-minute brisk walk."],
+    ["Drink 2 litres of water", ""], ["No screens 30 min before bed", ""]]],
+  ["Training", [["Training as planned", "Ticks itself when you log a session on the Training page.", "training"], ["Morning mobility (5–10 min)", "Cat-cow, hip flexor stretch, deep squat."],
+    ["Protein with every meal", "About a palm-sized portion: eggs, yoghurt, legumes, fish or meat."], ["Movement break every 90 min", "Stand, stretch or do 10 squats between work blocks."]]],
+  ["Research & career", [["Write 30 min before email", "Drafting, revising or analysis. Reading does not count."], ["Read one paper (20 min)", "Add a Professional note with key ideas and your thoughts."],
+    ["Email only twice a day", "For example at 11:00 and 16:00."], ["Prepare tomorrow's teaching", ""], ["Weekly review on Sunday", "Fill in the Weekly review on the Week page."]]],
+  ["Family", [["Phone-free family time", "One meal or one hour, phone in another room."], ["15 min one-on-one time", "With your partner or one family member."], ["Say one thing I appreciate", ""]]],
+  ["AI & learning", [["AI: learn or try one thing (15 min)", "Use a tool on a real task, or learn one concept. Log it as a Reflection tagged #ai."], ["Learning log", "One line in the journal about something new I learned."]]],
+  ["Mind", [["Breathing or meditation (5 min)", ""], ["Gratitude line", "Fill in “Grateful for” on the Today page."]]]
+];
+const libHabit = name => { for (const [, list] of HABIT_LIB) for (const x of list) if (x[0] === name) return x; return [name, ""]; };
+function ensureHabit(name){
+  const [, note, auto] = libHabit(name);
+  const h = state.habits.find(x => x.name.toLowerCase() === name.toLowerCase());
+  if (h){ if (auto && !h.auto) h.auto = auto; if (h.archived){ h.archived = false; return 1; } return 0; }
+  const nh = { id:uid(), name, note, archived:false, log:{} }; if (auto) nh.auto = auto;
+  state.habits.push(nh); return 1;
+}
+function ensureArea(name){
+  let a = state.areas.find(x => x.name.toLowerCase() === name.toLowerCase());
+  if (!a){ a = { id:uid(), name, color:nextColor(), archived:false }; state.areas.push(a); } else if (a.archived) a.archived = false;
+  return a;
+}
+function ensureMetric(name, unit, target, dir){
+  if (state.metrics.some(m => m.name.toLowerCase() === name.toLowerCase())) return 0;
+  state.metrics.push({ id:uid(), name, unit, target, dir, areaId:"", entries:[] }); return 1;
+}
+const tplBase = y => y > new Date().getFullYear() ? `${y}-01-01` : todayStr();
+function ensureGoal(y, areaName, title, why, targetDays, ms){
+  if (state.goals.some(g => g.year == y && (g.title || "").toLowerCase() === title.toLowerCase())) return 0;
+  const a = ensureArea(areaName), base = tplBase(y);
+  state.goals.push({ id:uid(), year:y, areaId:a.id, title, why, target:targetDays != null ? addDays(base, targetDays) : "", status:"active", progress:0,
+    milestones:ms.map(([t, dd]) => ({ id:uid(), text:t, due:dd != null ? addDays(base, dd) : "", done:false })) });
+  return 1;
+}
+function ensureRoutine(key){
+  const def = ROUTINE_TPL[key], T = trn();
+  let r = T.routines.find(x => x.name.toLowerCase() === def.name.toLowerCase());
+  if (r) return [r, 0];
+  r = { id:uid(), name:def.name, kind:def.kind, minutes:def.minutes, desc:def.desc, exercises:def.ex.map(([n, d, t]) => ({ id:uid(), name:n, dose:d, notes:t })) };
+  T.routines.push(r); return [r, 1];
+}
+function ensureNote(kind, type, title, fields){
+  if (state.notes.some(n => (n.title || "").toLowerCase() === title.toLowerCase())) return 0;
+  state.notes.unshift(Object.assign({ id:uid(), kind, type, title, url:"", authors:"", pubYear:"", status:kind === "pro" ? "Reading" : "", rating:0, tags:[], summary:"", thoughts:"", quotes:"", goalId:"", created:Date.now(), updated:Date.now() }, fields));
+  return 1;
+}
+const AI_PATH = `# Learning path (about one topic a month)
+- [ ] Prompting basics: give context and examples, ask for a clear format
+- [ ] Checking AI output: verify every reference, number and quote against the source
+- [ ] AI for literature mapping and reading papers faster
+- [ ] AI for data analysis in Python, R or Excel, and for checking code
+- [ ] AI in supply chains: demand forecasting, supplier risk, inventory and logistics optimisation
+- [ ] Agents and automation for repetitive tasks
+- [ ] Teaching with AI: assignments that use AI openly, assessment that still tests understanding
+- [ ] Ethics, privacy and the university's AI policy
+
+# Ideas to try in daily life
+- Summarise a long email thread, then edit the draft reply yourself
+- Plan the week's meals and the shopping list
+- Turn lecture notes into practice quiz questions for students
+- Ask for a tough critique of a paper's argument before submitting`;
+const PACKS = [
+  { key:"core", title:"Core five habits", desc:"The daily habits to start with. Add others later, one quarter at a time.",
+    items:["Write 30 min before email", "Training as planned (ticks itself)", "Walk 8,000 steps", "In bed by 23:00", "Phone-free family time"],
+    apply:() => ["Write 30 min before email", "Training as planned", "Walk 8,000 steps", "In bed by 23:00", "Phone-free family time"].reduce((s, n) => s + ensureHabit(n), 0) },
+  { key:"training", title:"Home training plan", desc:"Bodyweight strength (push-ups, pull-ups), a yoga flow, quick mobility and walks, with a weekly plan and progress trackers.",
+    items:["Routines: Strength A, Strength B, Yoga flow, Quick mobility, Walk", "Week: Mon Strength A · Tue Yoga · Wed Walk · Thu Strength B · Fri Yoga · Sat Walk · Sun Mobility",
+      "Trackers: max push-ups, max pull-ups, plank hold, weight", "Goal with milestones over about 4 months"],
+    apply:y => {
+      let n = 0; const ids = {};
+      for (const k of Object.keys(ROUTINE_TPL)){ const [r, a] = ensureRoutine(k); ids[k] = r.id; n += a; }
+      const T = trn();
+      if (T.schedule.every(x => !x)){ T.schedule = ["strA","yoga","walk","strB","yoga","walk","mob"].map(k => ids[k]); T.target = 5; n++; }
+      n += ensureHabit("Training as planned");
+      n += ensureMetric("Max push-ups", "reps", 30, "up") + ensureMetric("Max pull-ups", "reps", 8, "up") + ensureMetric("Plank hold", "sec", 90, "up") + ensureMetric("Weight", "kg", 72, "down");
+      n += ensureGoal(y, "Health & Fitness", "Strong, mobile and fit with home training",
+        "Keep muscle and energy for the next 20 years. Test push-ups, pull-ups and plank every 4 weeks and log them in Trackers.", 120,
+        [["Train 2–3 strength sessions a week for 4 weeks in a row", 28], ["Flow through 5 Sun Salutations smoothly", 56], ["20 push-ups in a row", 70],
+         ["First strict pull-up (or 5 if you can already do one)", 100], ["Weight around 72 kg", 120]]);
+      return n;
+    } },
+  { key:"research", title:"Researcher and new lecturer", desc:"Goals for a strong first year at AUT and a steady flow of papers.",
+    items:["Habit: write 30 min before email", "Goal: submit 2 papers this year", "Goal: strong first year as a lecturer", "Tracker: papers submitted"],
+    apply:y => ensureHabit("Write 30 min before email") + ensureMetric("Papers submitted", "papers", 2, "up") +
+      ensureGoal(y, "Research", "Submit 2 papers this year", "Protect the daily writing time, especially during teaching weeks.", 300,
+        [["Full draft of paper 1", 60], ["Submit paper 1", 120], ["Full draft of paper 2", 210], ["Submit paper 2", 300]]) +
+      ensureGoal(y, "Career", "Strong first year as a lecturer at AUT", "Good teaching and a clear research plan from the start.", 330,
+        [["Course outlines and the first four weeks of lectures ready", 30], ["Collect mid-semester feedback from students", 75],
+         ["One real industry case or guest speaker per course", 120], ["Agree a research plan with a mentor or the head of department", 150]]) },
+  { key:"ai", title:"AI in work and life", desc:"A daily 15-minute learning habit, a goal with practical milestones, and a learning path note.",
+    items:["Habit: AI, learn or try one thing (15 min)", "Goal: use AI confidently in research, teaching and daily life", "Note: My AI learning path (in Professional notes)"],
+    apply:y => ensureHabit("AI: learn or try one thing (15 min)") +
+      ensureGoal(y, "Personal growth", "Use AI confidently in research, teaching and daily life", "Log each experiment as a Reflection tagged #ai: what I tried, what worked, what did not.", 240,
+        [["Set up a personal prompt library (Professional note tagged #ai)", 14], ["Use AI to map the literature for one paper, verifying every source", 45],
+         ["Design one AI-assisted activity for a supply chain class", 75], ["Automate one repetitive admin or teaching task", 100],
+         ["Finish one structured AI course", 150], ["Write my AI-use guideline for students and for my research", 240]]) +
+      ensureNote("pro", "Course", "My AI learning path", { tags:["ai"], summary:AI_PATH, thoughts:"Tick topics off as I go. Write what each one changed in how I work." }) },
+  { key:"family", title:"Family time", desc:"Small daily connection and planned time together.",
+    items:["Habits: phone-free family time, 15 min one-on-one time", "Goal: quality family time with quarterly milestones", "Four family trips as Adventures"],
+    apply:y => {
+      let n = ensureHabit("Phone-free family time") + ensureHabit("15 min one-on-one time");
+      n += ensureGoal(y, "Family", "Quality family time every week", "The people who matter most get my best hours, not what is left over.", null,
+        [["A family outing or long walk most weekends", 30], ["One evening out with my partner each month", 60], ["Plan the next family trip together", 80]]);
+      ["Q1", "Q2", "Q3", "Q4"].forEach(q => { const t = `Family trip (${q})`;
+        if (!state.adventures.some(a => a.year == y && a.title === t)){ state.adventures.push({ id:uid(), year:y, title:t, with:"Family", date:"", done:false }); n++; } });
+      return n;
+    } },
+  { key:"rollout", title:"Year roll-out plan", desc:"Spreads new habits, skills and learning across the four quarters so you never start too much at once.",
+    items:["Q1: core five habits · home training basics · AI prompting basics", "Q2: protein with every meal · strength 3× a week, first pull-up · AI for literature and data",
+      "Q3: read one paper a day · deeper yoga practice · AI in supply chains", "Q4: weekly mentor or co-author call · 10 km run or long hike · teach a module with AI"],
+    apply:y => {
+      const plan = [
+        [["Habit", "Core five habits, every day"], ["Skill", "Home training basics: push-ups, pull-up negatives, Sun Salutations"], ["Learning", "AI basics: prompting and checking sources"]],
+        [["Habit", "Protein with every meal"], ["Skill", "Strength 3 times a week, first strict pull-up"], ["Learning", "AI for literature review and data analysis"]],
+        [["Habit", "Read one paper (20 min)"], ["Skill", "Yoga: balance poses and deeper flexibility"], ["Learning", "AI in supply chains: forecasting, risk, optimisation"]],
+        [["Habit", "Weekly call with a mentor or co-author"], ["Skill", "10 km run or a long hike (a Misogi idea)"], ["Learning", "Teach one course module that uses AI openly"]]];
+      const qs = state.quarters[y] || (state.quarters[y] = [0,1,2,3].map(() => []));
+      let n = 0;
+      plan.forEach((items, qi) => items.forEach(([label, text]) => {
+        const list = qs[qi]; if (list.some(it => it.text === text)) return;
+        const blank = list.find(it => it.label === label && !(it.text || "").trim());
+        if (blank) blank.text = text; else list.push({ id:uid(), label, text });
+        n++;
+      }));
+      return n;
+    } }
+];
+let tplYear = null;
+function pTemplates(main){
+  const cy = new Date().getFullYear();
+  if (tplYear == null) tplYear = new Date().getMonth() === 11 ? cy + 1 : cy;
+  main.append(pageHeader("Templates", "Habits, routines and goals, ready to use", "Add a whole pack in one click, or pick single habits from the library. Nothing is added twice, and everything can be edited or removed afterwards."));
+  const ys = el("select", { class:"goal-link" }); [cy, cy + 1].forEach(v => ys.append(el("option", { value:v }, String(v)))); ys.value = tplYear;
+  ys.onchange = () => { tplYear = +ys.value; };
+  main.append(el("div", { class:"toolbar" }, el("span", { class:"tag-moved" }, "Goals, adventures and quarterly focuses are added to"), ys));
+  const packs = state.meta.packs || {};
+  main.append(el("div", { class:"grid-2", style:"margin-bottom:24px" }, ...PACKS.map(p => el("div", { class:"card" },
+    el("h3", {}, p.title), el("div", { class:"page-sub" }, p.desc),
+    el("ul", { class:"sans", style:"font-size:13px;line-height:1.6;padding-left:18px;margin:6px 0 12px;color:var(--ink)" }, ...p.items.map(t => el("li", {}, t))),
+    el("button", { class:"btn " + (packs[p.key] ? "" : "primary"), onclick:() => {
+      const n = p.apply(tplYear); state.meta.packs = Object.assign(state.meta.packs || {}, { [p.key]:todayStr() });
+      if (["training", "research", "ai", "family", "rollout"].includes(p.key) && state.meta.year !== tplYear) state.meta.year = tplYear;
+      save(); render(); toast(n ? `Added ${n} item${n > 1 ? "s" : ""}` + (p.key === "core" ? "" : ` to ${tplYear}`) : "Everything in this pack is already in your planner");
+    } }, packs[p.key] ? `Added ${fmtShort(packs[p.key])} · add anything missing` : "Add to planner")))));
+
+  main.append(el("div", { class:"page-kicker", style:"margin-bottom:10px" }, "Habit library"));
+  main.append(el("div", { class:"page-sub", style:"margin-bottom:14px" }, `You have ${activeHabits().length} active habit${activeHabits().length === 1 ? "" : "s"}. 3–5 at a time is sustainable; add the next one when the others feel automatic.`));
+  const lib = el("div", { class:"grid-2", style:"margin-bottom:24px" });
+  HABIT_LIB.forEach(([cat, list]) => {
+    const c = card(cat);
+    list.forEach(([name, note]) => {
+      const h = state.habits.find(x => x.name.toLowerCase() === name.toLowerCase());
+      const btn = h && !h.archived ? el("span", { class:"tag" }, "Active") :
+        el("button", { class:"btn small", onclick:() => { ensureHabit(name); save(); render(); toast(`Added “${name}”`); } }, h ? "Reactivate" : "+ Add");
+      c.append(el("div", { class:"crow", style:"padding:6px 0;border-bottom:1px solid #f0eadf;align-items:flex-start" },
+        el("div", { style:"flex:1" }, el("div", { style:"font-size:15px" }, name), note ? el("div", { class:"help", style:"margin:1px 0 0" }, note) : null), btn));
+    });
+    lib.append(c);
+  });
+  main.append(lib);
+
+  main.append(card("My habit ideas for later",
+    el("div", { class:"help", style:"margin:0 0 8px" }, "Park habits you want someday. Press Start when you are ready to track one."),
+    listEditor({ arr:state.habitIdeas, addLabel:"+ Idea", empty:"No ideas parked yet.", create:() => ({ id:uid(), text:"" }),
+      render:it => el("div", { class:"crow" }, tIn(it, "text", "e.g. Learn to swim properly"),
+        el("button", { class:"btn small", onclick:() => { if (!(it.text || "").trim()) return; ensureHabit(it.text.trim()); state.habitIdeas.splice(state.habitIdeas.indexOf(it), 1); save(); render(); toast("Now tracking it under Habits"); } }, "Start")) })));
+}
 
 /* ---------------- Start ---------------- */
 (function start(){
