@@ -112,6 +112,17 @@
   .meta-in{ width:140px !important; flex:0 0 auto; font-family:var(--sans) !important; font-size:13px !important; }
   .meta-note{ font-family:var(--sans) !important; font-size:12.5px !important; color:var(--sub) !important; border-bottom-style:dotted !important; }
   .narrow-in{ width:88px !important; flex:0 0 auto; }
+  select.tsel{ width:70px !important; flex:0 0 auto; color:var(--sub); font-size:12.5px; padding-left:0; padding-right:0; }
+  select.tsel.dur{ width:58px !important; }
+  select.tsel.unset{ color:var(--line); }
+  .sched-row{ display:flex; align-items:center; gap:10px; padding:6px 0 6px 10px; border-left:3px solid var(--gold-light); margin:3px 0; font-family:var(--sans); font-size:13.5px; }
+  .sched-row.priority{ border-left-color:var(--gold); }
+  .sched-row.block{ border-left-color:var(--line); }
+  .sched-row.done .sched-text{ text-decoration:line-through; color:var(--muted); }
+  .sched-row.clash .sched-time{ color:#c0392b; }
+  .sched-time{ width:96px; flex:0 0 auto; color:var(--sub); font-variant-numeric:tabular-nums; }
+  .sched-text{ flex:1; min-width:0; }
+  .sched-kind{ font-size:11px; color:var(--muted); }
   .goal-link{ width:auto !important; max-width:200px; flex:0 0 auto; font-size:12px !important; color:var(--sub); }
   .num-badge{ display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:50%; background:var(--accent-bg); color:var(--gold); font-family:var(--sans); font-size:11px; font-weight:bold; flex:0 0 auto; }
 
@@ -493,6 +504,45 @@ function checkRow(item, ph, on, ...extra){
   row.append(cBox(item, "done", v => { row.classList.toggle("done", v); on && on(v); }), tIn(item, "text", ph), ...extra);
   if (item.moved) row.append(el("span", { class:"tag-moved", title:"Moved to a later day" }, "→ moved"));
   return row;
+}
+
+/* ---------------- Time boxing: start time + duration on any item ---------------- */
+const toMin = t => { const [a, b] = String(t).split(":").map(Number); return a * 60 + (b || 0); };
+const toHHMM = m => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`;
+const DURS = [["", "–"], ["15", "15m"], ["30", "30m"], ["45", "45m"], ["60", "1h"], ["90", "1½h"], ["120", "2h"], ["180", "3h"], ["240", "4h"]];
+function timePickers(obj, on){
+  const opts = [["", "🕒"]];
+  for (let m = 5 * 60; m < 24 * 60; m += 15) opts.push([toHHMM(m), toHHMM(m)]);
+  if (obj.time && !opts.some(o => o[0] === obj.time)){ opts.push([obj.time, obj.time]); opts.sort((a, b) => a[0] < b[0] ? -1 : 1); }
+  let d;
+  const t = sel(obj, "time", opts, v => {
+    if (v && !obj.dur){ obj.dur = "30"; d.value = "30"; save(); }
+    t.classList.toggle("unset", !v); d.hidden = !v; on && on();
+  }, "tsel" + (obj.time ? "" : " unset"));
+  t.title = "Start time (adds it to the schedule)";
+  d = sel(obj, "dur", DURS, () => on && on(), "tsel dur"); d.title = "How long"; d.hidden = !obj.time;
+  return [t, d];
+}
+function scheduleList(day){
+  const rows = [];
+  [["priorities", "priority", "Priority"], ["todos", "todo", "To-do"], ["blocks", "block", "Event"]].forEach(([k, kind, label]) =>
+    (day[k] || []).forEach(it => { if (it.time && !it.moved) rows.push({ it, kind, label, s:toMin(it.time), e:toMin(it.time) + (+it.dur || 0) }); }));
+  rows.sort((a, b) => a.s - b.s || a.e - b.e);
+  const untimed = ["priorities", "todos"].reduce((n, k) => n + day[k].filter(it => !it.time && !it.moved && (it.text || "").trim()).length, 0);
+  const box = el("div");
+  if (!rows.length) box.append(el("div", { class:"empty" }, "Pick a time (🕒) next to a priority or to-do and it appears here, in order."));
+  let end = -1;
+  rows.forEach(r => {
+    const clash = r.s < end; end = Math.max(end, r.e);
+    const row = el("div", { class:`sched-row ${r.kind}${r.it.done ? " done" : ""}${clash ? " clash" : ""}`, title:clash ? "Overlaps the item before" : "" },
+      el("span", { class:"sched-time" }, r.it.time + (r.e > r.s ? "–" + toHHMM(r.e) : "")),
+      r.kind !== "block" ? cBox(r.it, "done", () => render()) : null,
+      el("span", { class:"sched-text" }, (r.it.text || "").trim() || "(untitled)"),
+      el("span", { class:"sched-kind" }, r.label));
+    box.append(row);
+  });
+  if (untimed) box.append(el("div", { class:"tag-moved", style:"margin-top:6px" }, `${untimed} item${untimed > 1 ? "s" : ""} without a time`));
+  return box;
 }
 
 /* ---------------- Dynamic list editor (add / remove with undo / drag to reorder) ---------------- */
@@ -980,14 +1030,22 @@ function pDay(main, r){
     save(); render(); toast(n ? `Moved ${n} item${n > 1 ? "s" : ""} to ${fmtShort(tgt)}` : "Nothing left to move");
   };
   const item = () => ({ id:uid(), text:"", done:false });
+  // Schedule is built from timed priorities, to-dos and other events, so nothing is typed twice
+  const schedBox = el("div");
+  const drawSched = () => { schedBox.innerHTML = ""; schedBox.append(scheduleList(day)); };
+  const refresh = debounce(drawSched, 300);
+  const taskRow = (it, ph) => checkRow(it, ph, () => drawSched(), ...timePickers(it, drawSched));
   main.append(el("div", { class:"grid-2", style:"margin-bottom:18px" },
-    card("Top priorities", listEditor({ arr:day.priorities, create:item, render:it => checkRow(it, "What matters most today?"), addLabel:"+ Priority", limit:3, limitMsg:MSG.priorities, empty:"Up to three things that would make today a good day." })),
-    card("To-do", listEditor({ arr:day.todos, create:item, render:it => checkRow(it, "To-do"), addLabel:"+ To-do", empty:"Smaller tasks, errands, follow-ups." }),
+    card("Top priorities", listEditor({ arr:day.priorities, create:item, render:it => { const r = taskRow(it, "What matters most today?"); $("input[type=text]", r).addEventListener("input", refresh); return r; }, addLabel:"+ Priority", limit:3, limitMsg:MSG.priorities, empty:"Up to three things that would make today a good day.", onChange:drawSched })),
+    card("To-do", listEditor({ arr:day.todos, create:item, render:it => { const r = taskRow(it, "To-do"); $("input[type=text]", r).addEventListener("input", refresh); return r; }, addLabel:"+ To-do", empty:"Smaller tasks, errands, follow-ups. Pick a time on the right to put it in the schedule.", onChange:drawSched }),
       el("div", { style:"margin-top:10px" }, el("button", { class:"linkbtn", onclick:moveOn }, "Move unfinished to tomorrow")))));
 
-  main.append(card("Time blocks", listEditor({ arr:day.blocks, create:() => ({ id:uid(), time:"", text:"" }),
-    render:b => el("div", { class:"crow" }, tIn(b, "time", "", { type:"time", cls:"narrow-in" }), tIn(b, "text", "Deep work, meeting, gym…")),
-    addLabel:"+ Time block", empty:"Optional: block your day into chunks." })));
+  drawSched();
+  main.append(card("Schedule", schedBox,
+    el("details", { style:"margin-top:12px" }, el("summary", { class:"field-label", style:"cursor:pointer" }, `Other events (meetings, gym…)${day.blocks.length ? " · " + day.blocks.length : ""}`),
+      listEditor({ arr:day.blocks, create:() => ({ id:uid(), time:"", dur:"", text:"" }),
+        render:b => { const t = tIn(b, "text", "Meeting, gym, lunch…", { on:refresh }); return el("div", { class:"crow" }, t, ...timePickers(b, drawSched)); },
+        addLabel:"+ Event", onChange:drawSched }))));
 
   const hc = card("Habits");
   const ah = activeHabits();
@@ -1586,7 +1644,7 @@ function monthObjIn(S, k){ return S.months[k] || (S.months[k] = { focus:"", goal
 /* =====================================================================
    GitHub sync: one JSON file in a private repository
    ===================================================================== */
-let syncState = { kind:"", text:"" }, syncing = false, syncAgain = false, syncTimer = null, settingsStatusHook = null;
+let syncState = { kind:"", text:"" }, syncing = false, syncAgain = false, syncTimer = null, staleTries = 0, settingsStatusHook = null;
 const token = () => localStorage.getItem(TOKEN_KEY) || "";
 const configured = () => !!(sync.owner && sync.repo && token());
 const filePath = () => (sync.path || "data.json").split("/").map(encodeURIComponent).join("/");
@@ -1643,7 +1701,14 @@ async function syncNow(manual){
     const remote = await pullRemote();
     if (!remote){ await pushRemote(null); }
     else if (remote.sha === sync.sha){ if (sync.dirty) await pushRemote(remote.sha); }
-    else if (!sync.dirty){ adopt(remote); }
+    else if (!sync.dirty){
+      // Only take the cloud copy if it is at least as new as this device's; GitHub can briefly serve an older one after a save
+      // (after 3 tries it is taken anyway, so a device with a wrong clock cannot block updates for good)
+      if ((remote.data.updatedAt || 0) >= (state.updatedAt || 0) || staleTries >= 3){
+        staleTries = 0; const changed = remote.data.updatedAt !== state.updatedAt;
+        adopt(remote); if (changed) toast("Loaded the latest version from GitHub");
+      } else { staleTries++; syncing = false; setSync("busy", "Checking for the latest version…"); setTimeout(() => syncNow(), 4000); return; }
+    }
     else { syncing = false; return resolveConflict(remote); }
     setSync("ok", "Synced " + timeNow());
     if (manual === true) toast("Synced with GitHub");
