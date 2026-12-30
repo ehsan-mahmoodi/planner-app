@@ -227,6 +227,35 @@
   .video iframe{ position:absolute; inset:0; width:100%; height:100%; border:0; }
   .help{ font-family:var(--sans); font-size:12px; color:var(--muted); margin-top:4px; line-height:1.5; }
 
+  /* Quick notes */
+  .jot-new textarea, .jcard textarea{ width:100%; font-size:16px; line-height:1.55; }
+  .jot-foot{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:10px; }
+  .jot-foot .spacer, .jhead .spacer{ flex:1; }
+  .lab{ font-family:var(--sans); font-size:12px; padding:3px 9px; border-radius:20px; border:1px solid var(--line); background:var(--paper); color:var(--ink); display:inline-flex; align-items:center; gap:6px; cursor:pointer; }
+  .lab i{ width:8px; height:8px; border-radius:50%; flex:0 0 auto; }
+  .lab.on{ background:var(--ink); border-color:var(--ink); color:#fff; }
+  .lab .n{ opacity:.6; }
+  .lab-in{ width:110px !important; flex:0 0 auto; font-family:var(--sans) !important; font-size:12.5px !important; }
+  .jgrid{ columns:270px; column-gap:14px; margin-bottom:22px; }
+  .jcard{ break-inside:avoid; background:var(--paper); border:1px solid var(--line); border-top:3px solid var(--gold-light); border-radius:4px; padding:12px 14px; margin:0 0 14px; cursor:pointer; transition:border-color .15s; }
+  .jcard:hover{ border-color:var(--gold); }
+  .jcard.editing{ cursor:default; column-span:all; border-color:var(--gold); padding:16px 18px; }
+  .jcard .jt{ font-size:16.5px; line-height:1.35; margin-bottom:4px; overflow-wrap:anywhere; }
+  .jcard .md{ font-family:var(--sans); font-size:13.5px; line-height:1.5; min-height:0; padding:0; cursor:inherit; overflow-wrap:anywhere; }
+  .jcard .md > :last-child{ margin-bottom:0; }
+  .jcard .clip{ max-height:260px; overflow:hidden; }
+  .jcard .clip.long{ -webkit-mask-image:linear-gradient(#000 78%,transparent); mask-image:linear-gradient(#000 78%,transparent); }
+  .jcard ul{ padding-left:18px; }
+  .jcard li.chk{ list-style:none; margin-left:-18px; padding:2px 0; cursor:pointer; }
+  .jcard li.chk.ticked{ color:var(--muted); text-decoration:line-through; }
+  .jhead{ display:flex; align-items:center; gap:6px; margin-top:8px; flex-wrap:wrap; font-family:var(--sans); font-size:11.5px; color:var(--muted); }
+  .jhead .lab{ font-size:11px; padding:1px 7px; }
+  .jpin{ background:none; border:none; padding:4px; cursor:pointer; font-family:var(--sans); font-size:11.5px; color:var(--muted); }
+  .jpin:hover, .jpin.on{ color:var(--gold-dark); }
+  .jpin.on{ font-weight:600; }
+  #jotFab{ position:fixed; right:22px; bottom:22px; z-index:30; background:var(--gold-dark); color:#fff; border:none; border-radius:24px; padding:12px 18px; font-family:var(--sans); font-size:14px; cursor:pointer; box-shadow:0 3px 12px rgba(0,0,0,.25); }
+  #jotFab:hover{ background:var(--ink); }
+
   /* Charts */
   .chart-head{ display:flex; align-items:flex-start; gap:10px; margin-bottom:8px; }
   .chart-head > div{ flex:1; }
@@ -287,7 +316,7 @@
     .goal-head .pbar, .goal-date{ display:none; }
   }
   @media print{
-    nav, .topbar, .toolbar, .add-btn, .x, .handle, .no-print{ display:none !important; }
+    nav, #jotFab, .topbar, .toolbar, .add-btn, .x, .handle, .no-print{ display:none !important; }
     main{ padding:0; max-width:100%; }
     .card{ break-inside:avoid; }
     body{ background:#fff; }
@@ -301,6 +330,7 @@
   <nav id="nav"></nav>
   <main id="main"></main>
 </div>
+<button id="jotFab" title="Write a quick note (press N)">+ Note</button>
 <div id="toast"></div>
 <div id="tip"></div>
 
@@ -381,7 +411,7 @@ function fresh(){
     meta:{ name:"", year:new Date().getFullYear(), created:Date.now() },
     areas: DEFAULT_AREAS.map((n,i) => ({ id:uid(), name:n, color:PALETTE[i], archived:false })),
     goals:[], misogis:[], adventures:[], quarters:{}, habits:[], metrics:[],
-    days:{}, weeks:{}, months:{}, yearEnd:{}, notes:[], habitIdeas:[],
+    days:{}, weeks:{}, months:{}, yearEnd:{}, notes:[], labelColors:{}, habitIdeas:[],
     training:{ routines:[], schedule:["","","","","","",""], sessions:[], target:4 }
   };
 }
@@ -835,7 +865,7 @@ function newNote(kind, url = ""){
     rating:0, tags:[], summary:"", thoughts:"", quotes:"", goalId:"", created:Date.now(), updated:Date.now() };
   state.notes.unshift(n); save(); location.hash = "#/note/" + n.id;
 }
-const noteTitle = n => (n.title || "").trim() || hostOf(n.url) || "Untitled note";
+const noteTitle = n => n.kind === "quick" ? quickTitle(n) : (n.title || "").trim() || hostOf(n.url) || "Untitled note";
 
 /* ---------------- Routing and navigation ---------------- */
 function route(){ const p = location.hash.replace(/^#\/?/, "").split("/"); return { page:p[0] || "dashboard", arg:decodeURIComponent(p[1] || "") }; }
@@ -843,11 +873,11 @@ const NAV = [
   ["Overview", [["dashboard","Dashboard"]]],
   ["Plan", [["today","Today"],["week","This week"],["month","Month"],["goals","Goals"],["habits","Habits"],["training","Training"],["trackers","Trackers"]]],
   ["Year", [["misogi","Misogi"],["adventures","Adventures"],["quarters","Quarters"],["yearend","Year-end review"]]],
-  ["Notes", [["reflections","Reflections"],["library","Professional"]]],
+  ["Notes", [["notes","Quick notes"],["reflections","Reflections"],["library","Professional"]]],
   ["", [["templates","Templates"],["settings","Settings & sync"]]]
 ];
 function activeNav(r){
-  if (r.page === "note"){ const n = state.notes.find(x => x.id === r.arg); return n && n.kind === "pro" ? "library" : "reflections"; }
+  if (r.page === "note"){ const n = state.notes.find(x => x.id === r.arg); return !n ? "reflections" : n.kind === "quick" ? "notes" : n.kind === "pro" ? "library" : "reflections"; }
   if (r.page === "day") return "today";
   return r.page;
 }
@@ -876,12 +906,12 @@ $("#scrim").onclick = closeNav;
 const PAGES = {
   dashboard:pDashboard, today:pDay, day:pDay, week:pWeek, month:pMonth, goals:pGoals, habits:pHabits, trackers:pTrackers,
   training:pTraining, templates:pTemplates, misogi:pMisogi, adventures:pAdventures, quarters:pQuarters, yearend:pYearEnd,
-  reflections:m => pNotes(m, "reflection"), library:m => pNotes(m, "pro"), note:pNote, search:pSearch, settings:pSettings
+  notes:pQuick, reflections:m => pNotes(m, "reflection"), library:m => pNotes(m, "pro"), note:pNote, search:pSearch, settings:pSettings
 };
 function render(){
   renderNav();
   const r = route(), main = $("#main");
-  main.innerHTML = "";
+  main.innerHTML = ""; $("#jotFab").hidden = activeNav(r) === "notes";
   (PAGES[r.page] || pDashboard)(main, r);
   const label = $(".nav-item.active"); $("#topTitle").textContent = label ? label.textContent : "Life Planner";
   hideTip(); redrawAllCharts();
@@ -998,8 +1028,8 @@ function pDashboard(main){
   main.append(lastRow);
   lastRow.append(chartCard("Notes and reflections", `Notes created per month in ${y}`,
     w => barChart(w, counts.map((arr, i) => ({ label:MON3[i], value:arr.length, cur:`${y}-${pad(i+1)}` === today.slice(0, 7),
-      tip:`${MONTHS[i]} ${y}<br><b>${arr.length}</b> notes (${arr.filter(n => n.kind === "reflection").length} reflections, ${arr.filter(n => n.kind === "pro").length} professional)` }))),
-    () => [["Month", "Reflections", "Professional", "Total"], counts.map((arr, i) => [MONTHS[i], arr.filter(n => n.kind === "reflection").length, arr.filter(n => n.kind === "pro").length, arr.length])]));
+      tip:`${MONTHS[i]} ${y}<br><b>${arr.length}</b> notes (${arr.filter(n => n.kind === "quick").length} quick, ${arr.filter(n => n.kind === "reflection").length} reflections, ${arr.filter(n => n.kind === "pro").length} professional)` }))),
+    () => [["Month", "Quick", "Reflections", "Professional", "Total"], counts.map((arr, i) => [MONTHS[i], arr.filter(n => n.kind === "quick").length, arr.filter(n => n.kind === "reflection").length, arr.filter(n => n.kind === "pro").length, arr.length])]));
 }
 
 /* ---------------- Today / Day ---------------- */
@@ -1384,6 +1414,237 @@ function pYearEnd(main){
       save(); toast(`Copied ${unfinished.length} goal${unfinished.length > 1 ? "s" : ""} to ${y + 1}`); } }, `Copy them to ${y + 1}`)));
 }
 
+/* ---------------- Quick notes ----------------
+   Kept in state.notes with kind "quick": the text is in `thoughts`, labels are in `tags`.
+   A #label typed in the text becomes a label. */
+const DRAFT_KEY = "lifePlanner.noteDraft";
+const quickFilter = { q:"", tag:"", view:"new", archived:false };
+const NO_LABEL = "\u0000none";
+let quickEditing = null, draftTags = [];
+const quickNotes = () => state.notes.filter(n => n.kind === "quick");
+const cleanLabel = t => String(t || "").trim().replace(/^#+/, "").replace(/[\s,#]+/g, "-").toLowerCase();
+const HASHTAG = /(^|\s)#(\p{L}[\p{L}\p{M}\p{N}_\u200c-]*)/gu;
+const inlineLabels = text => [...new Set([...String(text || "").matchAll(HASHTAG)].map(m => m[2].toLowerCase()))];
+const swapInline = (text, from, fn) => String(text || "").replace(HASHTAG, (m, a, t) => t.toLowerCase() === from ? a + fn(t) : m);
+function labelColor(t){
+  // A new label takes the least used colour
+  if (!state.labelColors[t]){
+    const used = Object.values(state.labelColors), n = c => used.filter(u => u === c).length;
+    state.labelColors[t] = PALETTE.reduce((a, b) => n(b) < n(a) ? b : a);
+  }
+  return state.labelColors[t];
+}
+function labelCounts(list = quickNotes()){
+  const c = {}; list.forEach(n => n.tags.forEach(t => c[t] = (c[t] || 0) + 1));
+  return Object.entries(c).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+const labChip = (t, o = {}) => el(o.onclick ? "button" : "span", { class:"lab" + (o.on ? " on" : ""), title:o.title, onclick:o.onclick },
+  el("i", { style:`background:${labelColor(t)}` }), t, o.extra != null ? el("span", { class:"n" }, o.extra) : null);
+function labelInput(add){
+  const id = "labs" + uid(), i = el("input", { type:"text", class:"lab-in", placeholder:"+ label", "aria-label":"Add a label", list:id });
+  const go = () => { const t = cleanLabel(i.value); i.value = ""; if (t) add(t); };
+  i.onkeydown = e => { if ((e.key === "Enter" && !e.ctrlKey && !e.metaKey) || e.key === ","){ e.preventDefault(); go(); } };
+  i.onchange = go;
+  return [i, el("datalist", { id }, ...labelCounts().map(([t]) => el("option", { value:t })))];
+}
+function addQuickNote(text, tags){
+  tags = [...new Set([...tags, ...inlineLabels(text)])];
+  // Labels typed at the very end are shown as chips, so they need not stay in the text
+  const short = text.replace(/(?:\s+#\p{L}[\p{L}\p{M}\p{N}_\u200c-]*)+\s*$/u, "");
+  const n = { id:uid(), kind:"quick", type:"Note", title:"", url:"", authors:"", pubYear:"", status:"", rating:0, tags, summary:"", thoughts:short.trim(), quotes:"", goalId:"",
+    pinned:false, archived:false, created:Date.now(), updated:Date.now() };
+  state.notes.unshift(n); save(); return n;
+}
+/* Enter on a list line starts the next item; Enter on an empty item ends the list */
+function listKeys(e){
+  if (e.key !== "Enter" || e.shiftKey || e.ctrlKey || e.metaKey || e.isComposing) return;
+  const ta = e.target, at = ta.selectionStart; if (at !== ta.selectionEnd) return;
+  const start = ta.value.lastIndexOf("\n", at - 1) + 1, m = ta.value.slice(start, at).match(/^(\s*[-*]\s+)(\[[ xX]\]\s*)?(.*)$/);
+  if (!m) return;
+  e.preventDefault();
+  if (m[3].trim()) ta.setRangeText("\n" + m[1] + (m[2] ? "[ ] " : ""), at, at, "end"); else ta.setRangeText("", start, at, "end");
+  ta.dispatchEvent(new Event("input"));
+}
+function toggleChecklist(ta){
+  const lines = ta.value.split("\n"), isBox = l => /^\s*[-*]\s+\[[ xX]\]/.test(l), full = lines.filter(l => l.trim());
+  if (!full.length) ta.value = "- [ ] ";
+  else if (full.every(isBox)) ta.value = lines.map(l => l.replace(/^\s*[-*]\s+\[[ xX]\]\s*/, "")).join("\n");
+  else ta.value = lines.map(l => !l.trim() || isBox(l) ? l : "- [ ] " + l.replace(/^\s*[-*]\s+/, "")).join("\n");
+  ta.dispatchEvent(new Event("input")); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+}
+function quickComposer(onAdd, withLabel = () => ""){
+  const ta = el("textarea", { rows:2, dir:"auto", "aria-label":"New note", placeholder:"Write anything… type #label to group it" });
+  ta.value = localStorage.getItem(DRAFT_KEY) || "";
+  const fit = () => { ta.style.height = "auto"; ta.style.height = Math.max(ta.scrollHeight + 2, 64) + "px"; };
+  ta.oninput = () => { try { localStorage.setItem(DRAFT_KEY, ta.value); } catch(e){} fit(); };
+  requestAnimationFrame(fit);
+  const labs = el("div", { class:"jot-foot" });
+  const toggle = t => { draftTags = draftTags.includes(t) ? draftTags.filter(x => x !== t) : [...draftTags, t]; drawLabs(); };
+  function drawLabs(){
+    labs.innerHTML = "";
+    const names = [...new Set([...draftTags, ...labelCounts().slice(0, 8).map(x => x[0])])];
+    labs.append(...names.map(t => labChip(t, { on:draftTags.includes(t), onclick:() => toggle(t) })), ...labelInput(t => { if (!draftTags.includes(t)) toggle(t); }));
+  }
+  const add = () => {
+    if (!ta.value.trim()){ ta.focus(); return; }
+    const n = addQuickNote(ta.value, [...draftTags, withLabel()].filter(Boolean));
+    ta.value = ""; draftTags = []; localStorage.removeItem(DRAFT_KEY); fit(); drawLabs(); onAdd(n);
+  };
+  ta.onkeydown = e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)){ e.preventDefault(); add(); } else listKeys(e); };
+  drawLabs();
+  const box = el("div", { class:"jot-new" }, ta, labs, el("div", { class:"jot-foot" },
+    el("button", { class:"btn primary", onclick:add }, "Add note"), el("button", { class:"btn", onclick:() => toggleChecklist(ta) }, "Checklist"),
+    el("span", { class:"tag-moved" }, "Ctrl + Enter to add")));
+  box.focusText = () => ta.focus();
+  return box;
+}
+function openQuickCapture(){
+  if ($(".modal-bg")) return;
+  const box = quickComposer(() => { close(); toast("Note saved", { label:"View", fn:() => { quickFilter.q = quickFilter.tag = ""; quickFilter.archived = false; location.hash = "#/notes"; } }); });
+  const close = modal("Quick note", box, []);
+  box.closest(".modal").addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+  box.focusText();
+}
+function manageLabels(){
+  const body = el("div", {});
+  const draw = () => {
+    body.innerHTML = "";
+    const list = labelCounts();
+    if (!list.length) body.append(el("div", { class:"empty" }, "No labels yet. Type #something in a note to make one."));
+    list.forEach(([t, c]) => {
+      const name = el("input", { type:"text", "aria-label":"Rename " + t }); name.value = t;
+      name.onchange = () => { const to = cleanLabel(name.value); if (to && to !== t) renameLabel(t, to); draw(); };
+      name.onkeydown = e => { if (e.key === "Enter") name.blur(); };
+      body.append(el("div", { class:"crow", style:"padding:4px 0" },
+        el("button", { class:"swatch", style:`background:${labelColor(t)};margin:0`, title:"Change colour", onclick:() => { state.labelColors[t] = PALETTE[(PALETTE.indexOf(labelColor(t)) + 1) % PALETTE.length]; save(); draw(); } }),
+        name, el("span", { class:"tag-moved" }, `${c} note${c === 1 ? "" : "s"}`),
+        el("button", { class:"x", style:"opacity:1", title:"Remove this label (notes are kept)", onclick:() => { withUndo(() => renameLabel(t, ""), "Label removed, notes kept"); draw(); } }, "×")));
+    });
+  };
+  draw();
+  modal("Labels", el("div", {}, el("div", { class:"help", style:"margin:0 0 10px" }, "Rename a label to an existing name to merge the two."), body), [{ label:"Done", cls:"primary", fn:() => render() }]);
+}
+function renameLabel(from, to){
+  quickNotes().forEach(n => {
+    if (!n.tags.includes(from)) return;
+    n.tags = [...new Set(n.tags.map(t => t === from ? to : t).filter(Boolean))];
+    n.thoughts = swapInline(n.thoughts, from, t => to ? "#" + to : t);
+  });
+  if (to && state.labelColors[from] && !state.labelColors[to]) state.labelColors[to] = state.labelColors[from];
+  delete state.labelColors[from];
+  if (quickFilter.tag === from) quickFilter.tag = to;
+  save();
+}
+function quickToReflection(n){
+  const first = n.thoughts.trim().split("\n")[0], url = (n.thoughts.match(/https?:\/\/[^\s)]+/) || [""])[0];
+  n.kind = "reflection"; n.url = url; n.type = detectType(url, "reflection"); n.title = first === url ? "" : quickTitle(n); n.updated = Date.now();
+  n.pinned = n.archived = false;
+}
+const quickTitle = n => (n.thoughts || "").trim().split("\n")[0].replace(/^\s*(#{1,3}\s+|>\s*|[-*]\s+(\[[ xX]\]\s*)?)/, "").replace(/\*\*|`/g, "").slice(0, 90) || "Empty note";
+
+function quickCard(n, redraw){
+  const lines = n.thoughts.split("\n"), titled = lines.length > 1 && lines[0].trim() && lines[0].length <= 90 && !/^\s*([-*>]|#{1,3}\s)/.test(lines[0]);
+  const body = el("div", { class:"md", html:md(titled ? lines.slice(1).join("\n") : n.thoughts) });
+  // Checklist items can be ticked without opening the note
+  $$("li", body).filter(li => /^[☐☑]/.test(li.textContent)).forEach((li, i) => {
+    li.classList.add("chk"); if (li.textContent[0] === "☑") li.classList.add("ticked");
+    li.onclick = e => { if (e.target.closest("a")) return; e.stopPropagation(); let k = -1;
+      n.thoughts = n.thoughts.split("\n").map(l => l.replace(/^(\s*[-*]\s+\[)([ xX])(\])/, (m, a, b, c) => ++k === i ? a + (b === " " ? "x" : " ") + c : m)).join("\n");
+      n.updated = Date.now(); save(); redraw(); };
+  });
+  const clip = el("div", { class:"clip", dir:"auto" }, titled ? el("div", { class:"jt", html:inlineMd(esc(lines[0])) }) : null, body);
+  requestAnimationFrame(() => clip.classList.toggle("long", clip.scrollHeight > clip.clientHeight + 4));
+  const open = () => { quickEditing = n.id; redraw(true); };
+  return el("div", { class:"jcard", tabindex:0, style:n.tags.length ? `border-top-color:${labelColor(n.tags[0])}` : null,
+      onclick:e => { if (!e.target.closest("a,button") && !String(getSelection())) open(); }, onkeydown:e => { if (e.key === "Enter" && e.target === e.currentTarget){ e.preventDefault(); open(); } } }, clip,
+    el("div", { class:"jhead" }, ...n.tags.map(t => labChip(t)), el("span", { class:"spacer" }),
+      el("span", {}, new Date(n.created).toLocaleDateString("en-GB", { day:"numeric", month:"short" })),
+      el("button", { class:"jpin" + (n.pinned ? " on" : ""), title:n.pinned ? "Unpin" : "Keep at the top", onclick:() => { n.pinned = !n.pinned; save(); redraw(); } }, n.pinned ? "Pinned" : "Pin")));
+}
+function quickEditor(n, redraw){
+  let inline = inlineLabels(n.thoughts);
+  const ta = tArea(n, "thoughts", "Empty note", { min:120, on:() => { n.updated = Date.now(); } }); ta.dir = "auto"; ta.setAttribute("aria-label", "Note text");
+  const labs = el("div", { class:"jot-foot" });
+  const drawLabs = () => { labs.innerHTML = ""; labs.append(...n.tags.map(t => labChip(t, { extra:"×", title:"Remove label", onclick:() => {
+      n.tags = n.tags.filter(x => x !== t); n.thoughts = ta.value = swapInline(n.thoughts, t, x => x); inline = inlineLabels(n.thoughts); save(); drawLabs(); } })),
+    ...labelInput(t => { if (!n.tags.includes(t)){ n.tags = [...n.tags, t]; save(); } drawLabs(); $(".lab-in", labs).focus(); })); };
+  const readLabels = () => {
+    const now = inlineLabels(n.thoughts), next = [...new Set([...n.tags.filter(t => !inline.includes(t) || now.includes(t)), ...now])];
+    inline = now; if (next.join() !== n.tags.join()){ n.tags = next; save(); drawLabs(); }
+  };
+  ta.onchange = readLabels;
+  const leave = () => { quickEditing = null; if (location.hash.startsWith("#/note/")) history.replaceState(null, "", "#/notes"); redraw(); };
+  const done = () => { readLabels(); if (!n.thoughts.trim()) withUndo(() => state.notes.splice(state.notes.indexOf(n), 1), "Empty note removed"); leave(); };
+  const act = (fn, msg) => () => { readLabels(); withUndo(fn, msg); leave(); };
+  ta.onkeydown = e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)){ e.preventDefault(); done(); } else listKeys(e); };
+  drawLabs();
+  const box = el("div", { class:"jcard editing", onkeydown:e => { if (e.key === "Escape") done(); } }, ta, labs, el("div", { class:"jot-foot" },
+    el("button", { class:"btn small primary", onclick:done }, "Done"),
+    el("button", { class:"btn small", onclick:() => toggleChecklist(ta) }, "Checklist"),
+    el("button", { class:"btn small", onclick:act(() => { n.archived = !n.archived; }, n.archived ? "Moved back to notes" : "Archived") }, n.archived ? "Move back to notes" : "Archive"),
+    el("button", { class:"btn small", title:"Move it to Reflections to work on the idea", onclick:() => { readLabels(); withUndo(() => quickToReflection(n), "Moved to Reflections"); quickEditing = null; location.hash = "#/note/" + n.id; if (route().arg === n.id) render(); } }, "Turn into a reflection"),
+    el("span", { class:"spacer" }),
+    el("button", { class:"btn small danger", onclick:act(() => state.notes.splice(state.notes.indexOf(n), 1), "Note deleted") }, "Delete")));
+  box.focusText = () => { ta.focus({ preventScroll:true }); ta.setSelectionRange(ta.value.length, ta.value.length); requestAnimationFrame(() => box.scrollIntoView({ block:"nearest" })); };
+  return box;
+}
+function pQuick(main, r){
+  const f = quickFilter, linked = r.page === "note";
+  if (linked){ quickEditing = r.arg; const n = state.notes.find(x => x.id === r.arg); f.q = f.tag = ""; f.archived = !!n.archived; }
+  main.append(pageHeader("Notes", "Quick notes", "Anything you want to keep: lists, reminders, details, half-thoughts. Ideas you want to work on belong in Reflections."));
+  const comp = quickComposer(() => { f.q = q.value = ""; f.archived = false; if (f.tag === NO_LABEL) f.tag = ""; draw(); comp.focusText(); }, () => f.tag === NO_LABEL ? "" : f.tag);
+  main.append(card("", comp));
+
+  const q = el("input", { type:"search", placeholder:"Filter notes…", "aria-label":"Filter notes", style:"max-width:220px" }); q.value = f.q;
+  q.oninput = () => { f.q = q.value; draw(); };
+  const view = el("select", { class:"goal-link", "aria-label":"Order" }, ...[["new", "Newest first"], ["edited", "Last edited first"], ["label", "Grouped by label"]].map(([v, l]) => el("option", { value:v }, l)));
+  view.value = f.view; view.onchange = () => { f.view = view.value; draw(); };
+  const arch = el("button", { class:"btn small", onclick:() => { f.archived = !f.archived; f.tag = ""; quickEditing = null; draw(); } });
+  main.append(el("div", { class:"toolbar" }, q, view, el("span", { class:"spacer" }), arch, el("button", { class:"btn small", onclick:manageLabels }, "Edit labels")));
+  const tagBox = el("div", { class:"chips" }), out = el("div", {});
+  main.append(tagBox, out);
+
+  function draw(focusEditor){
+    const pool = quickNotes().filter(n => !!n.archived === f.archived), counts = labelCounts(pool);
+    if (f.tag && f.tag !== NO_LABEL && !counts.some(c => c[0] === f.tag)) f.tag = "";
+    const nArch = quickNotes().filter(n => n.archived).length;
+    arch.textContent = f.archived ? "← Back to notes" : `Archive (${nArch})`;
+    tagBox.innerHTML = "";
+    const pick = t => () => { f.tag = f.tag === t ? "" : t; draw(); };
+    if (counts.length){
+      tagBox.append(el("button", { class:"lab" + (f.tag ? "" : " on"), onclick:() => { f.tag = ""; draw(); } }, "All", el("span", { class:"n" }, pool.length)),
+        ...counts.map(([t, c]) => labChip(t, { on:f.tag === t, extra:c, onclick:pick(t) })));
+      const bare = pool.filter(n => !n.tags.length).length;
+      if (bare || f.tag === NO_LABEL) tagBox.append(el("button", { class:"lab" + (f.tag === NO_LABEL ? " on" : ""), onclick:pick(NO_LABEL) }, "No label", el("span", { class:"n" }, bare)));
+    }
+    const ql = f.q.trim().toLowerCase(), by = f.view === "edited" ? "updated" : "created";
+    const list = pool.filter(n => n.id === quickEditing || ((!f.tag || (f.tag === NO_LABEL ? !n.tags.length : n.tags.includes(f.tag))) && (!ql || (n.thoughts + " " + n.tags.join(" ")).toLowerCase().includes(ql))))
+      .sort((a, b) => b[by] - a[by]);
+    out.innerHTML = "";
+    let editor = null;
+    const section = (title, items) => { if (!items.length) return;
+      const g = el("div", { class:"jgrid" });
+      items.forEach(n => { if (n.id === quickEditing && !editor) g.append(editor = quickEditor(n, draw)); else g.append(quickCard(n, draw)); });
+      out.append(el("div", { class:"res-group" }, title ? el("h3", {}, title) : null, g)); };
+    if (!list.length) out.append(el("div", { class:"empty" }, f.archived && !pool.length ? "Nothing archived." : pool.length ? "No notes match this filter." : "No notes yet. Write the first one above."));
+    else if (f.view === "label"){
+      labelCounts(list).filter(([t]) => !f.tag || f.tag === t).forEach(([t]) => section(t, list.filter(n => n.tags.includes(t))));
+      section("No label", list.filter(n => !n.tags.length));
+    } else {
+      const pins = list.filter(n => n.pinned);
+      section(pins.length ? "Pinned" : "", pins); section(pins.length ? "Everything else" : "", list.filter(n => !n.pinned));
+    }
+    if (focusEditor && editor) editor.focusText();
+  }
+  draw();
+  setTimeout(() => { if (linked) draw(true); else if (!quickEditing && !$(".modal-bg")) comp.focusText(); }, 0);
+}
+$("#jotFab").onclick = openQuickCapture;
+document.addEventListener("keydown", e => {
+  if (e.key !== "n" || e.ctrlKey || e.metaKey || e.altKey || e.target.closest("input,textarea,select,[contenteditable]") || $(".modal-bg")) return;
+  e.preventDefault(); const c = $("#main .jot-new"); c ? c.focusText() : openQuickCapture();
+});
+
 /* ---------------- Notes list ---------------- */
 const noteFilter = { reflection:{ q:"", type:"", tag:"", status:"" }, pro:{ q:"", type:"", tag:"", status:"" } };
 function pNotes(main, kind){
@@ -1441,6 +1702,7 @@ function pNotes(main, kind){
 function pNote(main, r){
   const n = state.notes.find(x => x.id === r.arg);
   if (!n){ main.append(pageHeader("Notes", "Note not found", "It may have been deleted."), el("a", { href:"#/reflections" }, "← Back to notes")); return; }
+  if (n.kind === "quick") return pQuick(main, r);
   const pro = n.kind === "pro", back = pro ? "#/library" : "#/reflections";
   main.addEventListener("input", () => { n.updated = Date.now(); });
   main.append(el("div", { class:"toolbar" }, el("a", { class:"btn small", href:back }, "← " + (pro ? "Library" : "Reflections")), el("span", { class:"spacer" }),
@@ -1499,7 +1761,7 @@ function pSearch(main, r){
     const groups = {};
     const add = (g, href, title, text) => { (groups[g] = groups[g] || []).push({ href, title, text }); };
     const hit = (...xs) => xs.find(x => String(x || "").toLowerCase().includes(ql));
-    state.notes.forEach(n => { const m = hit(n.title, n.thoughts, n.summary, n.quotes, n.url, n.authors, (n.tags || []).join(" ")); if (m != null) add(n.kind === "pro" ? "Professional notes" : "Reflections", "#/note/" + n.id, noteTitle(n), m); });
+    state.notes.forEach(n => { const m = hit(n.title, n.thoughts, n.summary, n.quotes, n.url, n.authors, (n.tags || []).join(" ")); if (m != null) add(n.kind === "quick" ? "Quick notes" : n.kind === "pro" ? "Professional notes" : "Reflections", "#/note/" + n.id, noteTitle(n), m); });
     state.goals.forEach(g => { const m = hit(g.title, g.why, ...(g.milestones || []).map(x => x.text)); if (m != null) add("Goals", "#/goals", `${g.title || "Untitled"} (${g.year})`, m); });
     Object.entries(state.days).forEach(([d, o]) => { const m = hit(o.journal, o.grateful, ...o.priorities.map(x => x.text), ...o.todos.map(x => x.text), ...(o.blocks || []).map(x => x.text)); if (m != null) add("Days", "#/day/" + d, fmtDate(d), m); });
     Object.entries(state.weeks).forEach(([d, o]) => { const m = hit(o.space, o.review.wins, o.review.lessons, o.review.next, ...o.goals.map(x => x.text), ...o.decisions.map(x => x.text)); if (m != null) add("Weeks", "#/week/" + d, "Week of " + fmtDate(d), m); });
