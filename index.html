@@ -256,6 +256,47 @@
   #jotFab{ position:fixed; right:22px; bottom:22px; z-index:30; background:var(--gold-dark); color:#fff; border:none; border-radius:24px; padding:12px 18px; font-family:var(--sans); font-size:14px; cursor:pointer; box-shadow:0 3px 12px rgba(0,0,0,.25); }
   #jotFab:hover{ background:var(--ink); }
 
+  /* Leitner cards */
+  .lt-today{ display:flex; align-items:center; gap:22px; background:var(--ink); color:#fff; border-radius:6px; padding:20px 24px; margin-bottom:18px; flex-wrap:wrap; }
+  .lt-today .big{ font-size:44px; line-height:1; color:var(--gold-light); }
+  .lt-today .txt{ flex:1; min-width:180px; font-size:18px; }
+  .lt-today .txt small{ display:block; font-family:var(--sans); font-size:13px; color:#cfcac2; margin-top:5px; line-height:1.5; }
+  .lt-today .btn{ background:var(--gold-light); border-color:var(--gold-light); color:var(--ink); font-size:14px; padding:10px 18px; }
+  .lt-today .btn:hover{ background:#fff; }
+  .lt-today.clear{ background:var(--accent-bg); color:var(--ink); }
+  .lt-today.clear .big{ color:var(--gold-dark); } .lt-today.clear .txt small{ color:var(--sub); }
+  .lt-decks{ display:grid; grid-template-columns:repeat(6,1fr); gap:12px; margin-bottom:20px; }
+  .lt-deck{ display:flex; flex-direction:column; align-items:center; justify-content:flex-start; background:none; border:none; padding:8px 4px; cursor:pointer; font-family:var(--sans); color:var(--ink); text-align:center; border-radius:6px; min-width:0; }
+  .lt-deck:hover, .lt-deck.on{ background:var(--accent-bg); }
+  .lt-deck:focus-visible{ outline:2px solid var(--gold); }
+  .lt-pile{ position:relative; display:block; height:122px; width:100%; max-width:104px; margin:0 auto 8px; }
+  .lt-pile i{ position:absolute; left:0; right:12px; height:96px; background:var(--paper); border:1px solid var(--muted); border-radius:6px; }
+  .lt-pile i.top{ display:flex; align-items:center; justify-content:center; font:normal 30px var(--serif); }
+  .lt-pile.none i.top{ border-style:dashed; border-color:var(--line); background:transparent; color:var(--muted); }
+  .lt-deck.due .lt-pile i{ border-color:var(--gold-dark); background:var(--gold-light); }
+  .lt-deck b{ display:block; font-size:13.5px; }
+  .lt-deck small{ display:block; font-size:11.5px; color:var(--sub); margin-top:2px; }
+  .lt-deck .duetag{ display:inline-block; margin-top:5px; font-size:11.5px; font-weight:600; background:var(--gold-dark); color:#fff; border-radius:12px; padding:2px 9px; }
+  .lt-deck .nexttag{ display:block; margin-top:5px; font-size:11.5px; color:var(--muted); }
+  .lt-row{ display:flex; gap:12px; align-items:baseline; width:100%; text-align:start; background:none; border:none; border-bottom:1px solid #f0eadf; padding:9px 2px; cursor:pointer; font-family:var(--sans); font-size:13.5px; color:var(--ink); }
+  .lt-row:hover{ color:var(--gold-dark); }
+  .lt-row span{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .lt-row .f{ flex:1; } .lt-row .b{ flex:1; color:var(--sub); } .lt-row .w{ flex:0 0 auto; font-size:12px; color:var(--muted); }
+  .lt-stage{ max-width:620px; margin:0 auto; }
+  .toolbar.lt-stage{ margin-bottom:14px; }
+  .lt-face{ background:var(--paper); border:1px solid var(--line); border-top:4px solid var(--gold); border-radius:8px; padding:26px 28px; min-height:220px; box-shadow:0 4px 18px rgba(28,27,25,.07); overflow-wrap:anywhere; }
+  .lt-face .md{ padding:0; min-height:0; cursor:inherit; }
+  .lt-face .front{ font-size:21px; line-height:1.45; }
+  .lt-face .back{ border-top:1px solid var(--line); margin-top:18px; padding-top:16px; font-size:17px; line-height:1.55; }
+  .lt-btns{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:14px 0; }
+  .lt-btns .btn{ padding:13px 10px; font-size:15px; white-space:normal; }
+  .lt-btns .btn small{ display:block; font-size:12px; opacity:.75; margin-top:3px; }
+  .lt-btns .wide{ grid-column:1 / -1; }
+  .lt-make{ max-height:52vh; overflow-y:auto; }
+  .lt-pair{ border:1px solid var(--line); border-radius:4px; padding:4px 12px 10px; margin-bottom:10px; }
+  .navbadge{ float:right; background:var(--gold); color:var(--ink); font-size:11.5px; font-weight:600; border-radius:10px; padding:1px 8px; }
+  @media (max-width:800px){ .lt-decks{ grid-template-columns:repeat(3,1fr); } .lt-face{ padding:20px 18px; } .lt-row .b{ display:none; } }
+
   /* Charts */
   .chart-head{ display:flex; align-items:flex-start; gap:10px; margin-bottom:8px; }
   .chart-head > div{ flex:1; }
@@ -411,7 +452,7 @@ function fresh(){
     meta:{ name:"", year:new Date().getFullYear(), created:Date.now() },
     areas: DEFAULT_AREAS.map((n,i) => ({ id:uid(), name:n, color:PALETTE[i], archived:false })),
     goals:[], misogis:[], adventures:[], quarters:{}, habits:[], metrics:[],
-    days:{}, weeks:{}, months:{}, yearEnd:{}, notes:[], labelColors:{}, habitIdeas:[],
+    days:{}, weeks:{}, months:{}, yearEnd:{}, notes:[], labelColors:{}, habitIdeas:[], cards:[], leitner:{ missedToOne:true },
     training:{ routines:[], schedule:["","","","","","",""], sessions:[], target:4 }
   };
 }
@@ -627,7 +668,7 @@ function listEditor(o){
 function toast(msg, action){
   const t = $("#toast"); t.innerHTML = "";
   t.append(el("span", {}, msg));
-  if (action) t.append(el("button", { onclick:() => { action.fn(); t.classList.remove("show"); } }, action.label));
+  if (action) t.append(el("button", { onclick:e => { e.currentTarget.blur(); action.fn(); t.classList.remove("show"); } }, action.label));
   t.classList.add("show");
   clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), action ? 7000 : 2600);
 }
@@ -873,11 +914,12 @@ const NAV = [
   ["Overview", [["dashboard","Dashboard"]]],
   ["Plan", [["today","Today"],["week","This week"],["month","Month"],["goals","Goals"],["habits","Habits"],["training","Training"],["trackers","Trackers"]]],
   ["Year", [["misogi","Misogi"],["adventures","Adventures"],["quarters","Quarters"],["yearend","Year-end review"]]],
-  ["Notes", [["notes","Quick notes"],["reflections","Reflections"],["library","Professional"]]],
+  ["Notes", [["notes","Notes"],["leitner","Leitner"],["reflections","Reflections"],["library","Professional"]]],
   ["", [["templates","Templates"],["settings","Settings & sync"]]]
 ];
 function activeNav(r){
-  if (r.page === "note"){ const n = state.notes.find(x => x.id === r.arg); return !n ? "reflections" : n.kind === "quick" ? "notes" : n.kind === "pro" ? "library" : "reflections"; }
+  for (const k in OLD_KINDS) if (r.page === OLD_KINDS[k][0] && !hasOldNotes(k)) return "notes";
+  if (r.page === "note"){ const n = state.notes.find(x => x.id === r.arg); return !n ? "notes" : n.kind === "quick" ? "notes" : n.kind === "pro" ? "library" : "reflections"; }
   if (r.page === "day") return "today";
   return r.page;
 }
@@ -894,7 +936,11 @@ function renderNav(){
   nav.append(el("div", { class:"navsearch" }, s));
   NAV.forEach(([g, items]) => {
     if (g) nav.append(el("div", { class:"group-label" }, g)); else nav.append(el("div", { style:"height:14px" }));
-    items.forEach(([id, label]) => nav.append(el("a", { class:"nav-item" + (act === id ? " active" : ""), href:"#/" + id }, label)));
+    items.forEach(([id, label]) => {
+      if (Object.keys(OLD_KINDS).some(k => OLD_KINDS[k][0] === id && !hasOldNotes(k))) return;   // old sections show only while they hold notes
+      const due = id === "leitner" ? ltDue().length : 0;
+      nav.append(el("a", { class:"nav-item" + (act === id ? " active" : ""), href:"#/" + id }, label, due ? el("span", { class:"navbadge", title:"Cards to review today" }, due) : null));
+    });
   });
   nav.append(el("div", { class:"nav-foot" }, el("div", { id:"syncLine" }), el("div", { id:"saveInd" })));
   updateSyncLine();
@@ -906,14 +952,14 @@ $("#scrim").onclick = closeNav;
 const PAGES = {
   dashboard:pDashboard, today:pDay, day:pDay, week:pWeek, month:pMonth, goals:pGoals, habits:pHabits, trackers:pTrackers,
   training:pTraining, templates:pTemplates, misogi:pMisogi, adventures:pAdventures, quarters:pQuarters, yearend:pYearEnd,
-  notes:pQuick, reflections:m => pNotes(m, "reflection"), library:m => pNotes(m, "pro"), note:pNote, search:pSearch, settings:pSettings
+  notes:pQuick, leitner:pLeitner, reflections:(m, r) => hasOldNotes("reflection") ? pNotes(m, "reflection") : pQuick(m, r), library:(m, r) => hasOldNotes("pro") ? pNotes(m, "pro") : pQuick(m, r), note:pNote, search:pSearch, settings:pSettings
 };
 function render(){
   renderNav();
   const r = route(), main = $("#main");
   main.innerHTML = ""; $("#jotFab").hidden = activeNav(r) === "notes";
   (PAGES[r.page] || pDashboard)(main, r);
-  const label = $(".nav-item.active"); $("#topTitle").textContent = label ? label.textContent : "Life Planner";
+  const label = $(".nav-item.active"); $("#topTitle").textContent = label ? label.firstChild.textContent : "Life Planner";
   hideTip(); redrawAllCharts();
 }
 window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); closeNav(); });
@@ -943,7 +989,7 @@ function upcomingItems(days = 45){
 }
 function pDashboard(main){
   const y = Y(), goals = yearGoals(y).filter(g => g.status !== "dropped"), today = todayStr();
-  main.append(pageHeader("Overview", `${y} at a glance`, greeting()));
+  main.append(pageHeader("Overview", `${y} at a glance`, greeting()), reviewBanner() || "");
   const done = goals.filter(g => g.status === "done").length;
   const avg = goals.length ? Math.round(goals.reduce((s, g) => s + gp(g), 0) / goals.length) : 0;
   const ws = weekStats(mondayOf(today));
@@ -1026,10 +1072,9 @@ function pDashboard(main){
     w => barChart(w, weeks.map(m => { const x = trainingWeek(m); return { label:fmtShort(m), value:x.n, cur:m === mon, tip:`Week of ${fmtDate(m)}<br><b>${x.n}</b> sessions · ${x.min} min` }; }), { target:trn().target }),
     () => [["Week of", "Sessions", "Minutes"], weeks.map(m => { const x = trainingWeek(m); return [fmtDate(m), x.n, x.min]; })]));
   main.append(lastRow);
-  lastRow.append(chartCard("Notes and reflections", `Notes created per month in ${y}`,
-    w => barChart(w, counts.map((arr, i) => ({ label:MON3[i], value:arr.length, cur:`${y}-${pad(i+1)}` === today.slice(0, 7),
-      tip:`${MONTHS[i]} ${y}<br><b>${arr.length}</b> notes (${arr.filter(n => n.kind === "quick").length} quick, ${arr.filter(n => n.kind === "reflection").length} reflections, ${arr.filter(n => n.kind === "pro").length} professional)` }))),
-    () => [["Month", "Quick", "Reflections", "Professional", "Total"], counts.map((arr, i) => [MONTHS[i], arr.filter(n => n.kind === "quick").length, arr.filter(n => n.kind === "reflection").length, arr.filter(n => n.kind === "pro").length, arr.length])]));
+  lastRow.append(chartCard("Notes", `Notes created per month in ${y}`,
+    w => barChart(w, counts.map((arr, i) => ({ label:MON3[i], value:arr.length, cur:`${y}-${pad(i+1)}` === today.slice(0, 7), tip:`${MONTHS[i]} ${y}<br><b>${arr.length}</b> notes` }))),
+    () => [["Month", "Notes"], counts.map((arr, i) => [MONTHS[i], arr.length])]));
 }
 
 /* ---------------- Today / Day ---------------- */
@@ -1043,6 +1088,7 @@ function pDay(main, r){
     el("a", { class:"btn small", href:"#/day/" + today }, "Today"),
     el("a", { class:"btn small", href:"#/day/" + addDays(d, 1) }, "Next →"), picker,
     el("a", { class:"linkbtn", href:"#/week/" + mondayOf(d) }, `Week ${isoWeek(d)} →`)));
+  if (d === today) main.append(reviewBanner() || "");
 
   // carry-over from previous 14 days
   const left = [];
@@ -1509,7 +1555,7 @@ function manageLabels(){
   const body = el("div", {});
   const draw = () => {
     body.innerHTML = "";
-    const list = labelCounts();
+    const list = labelCounts([...quickNotes(), ...state.cards]);
     if (!list.length) body.append(el("div", { class:"empty" }, "No labels yet. Type #something in a note to make one."));
     list.forEach(([t, c]) => {
       const name = el("input", { type:"text", "aria-label":"Rename " + t }); name.value = t;
@@ -1517,8 +1563,8 @@ function manageLabels(){
       name.onkeydown = e => { if (e.key === "Enter") name.blur(); };
       body.append(el("div", { class:"crow", style:"padding:4px 0" },
         el("button", { class:"swatch", style:`background:${labelColor(t)};margin:0`, title:"Change colour", onclick:() => { state.labelColors[t] = PALETTE[(PALETTE.indexOf(labelColor(t)) + 1) % PALETTE.length]; save(); draw(); } }),
-        name, el("span", { class:"tag-moved" }, `${c} note${c === 1 ? "" : "s"}`),
-        el("button", { class:"x", style:"opacity:1", title:"Remove this label (notes are kept)", onclick:() => { withUndo(() => renameLabel(t, ""), "Label removed, notes kept"); draw(); } }, "×")));
+        name, el("span", { class:"tag-moved" }, `used ${c}×`),
+        el("button", { class:"x", style:"opacity:1", title:"Remove this label (notes and cards are kept)", onclick:() => { withUndo(() => renameLabel(t, ""), "Label removed, notes kept"); draw(); } }, "×")));
     });
   };
   draw();
@@ -1530,15 +1576,12 @@ function renameLabel(from, to){
     n.tags = [...new Set(n.tags.map(t => t === from ? to : t).filter(Boolean))];
     n.thoughts = swapInline(n.thoughts, from, t => to ? "#" + to : t);
   });
+  state.cards.forEach(c => { if (c.tags.includes(from)) c.tags = [...new Set(c.tags.map(t => t === from ? to : t).filter(Boolean))]; });
+  if (ltFilter.tag === from) ltFilter.tag = to;
   if (to && state.labelColors[from] && !state.labelColors[to]) state.labelColors[to] = state.labelColors[from];
   delete state.labelColors[from];
   if (quickFilter.tag === from) quickFilter.tag = to;
   save();
-}
-function quickToReflection(n){
-  const first = n.thoughts.trim().split("\n")[0], url = (n.thoughts.match(/https?:\/\/[^\s)]+/) || [""])[0];
-  n.kind = "reflection"; n.url = url; n.type = detectType(url, "reflection"); n.title = first === url ? "" : quickTitle(n); n.updated = Date.now();
-  n.pinned = n.archived = false;
 }
 const quickTitle = n => (n.thoughts || "").trim().split("\n")[0].replace(/^\s*(#{1,3}\s+|>\s*|[-*]\s+(\[[ xX]\]\s*)?)/, "").replace(/\*\*|`/g, "").slice(0, 90) || "Empty note";
 
@@ -1554,11 +1597,12 @@ function quickCard(n, redraw){
   });
   const clip = el("div", { class:"clip", dir:"auto" }, titled ? el("div", { class:"jt", html:inlineMd(esc(lines[0])) }) : null, body);
   requestAnimationFrame(() => clip.classList.toggle("long", clip.scrollHeight > clip.clientHeight + 4));
-  const open = () => { quickEditing = n.id; redraw(true); };
+  const open = () => { quickEditing = n.id; redraw(true); }, nCards = state.cards.filter(c => c.noteId === n.id).length;
   return el("div", { class:"jcard", tabindex:0, style:n.tags.length ? `border-top-color:${labelColor(n.tags[0])}` : null,
       onclick:e => { if (!e.target.closest("a,button") && !String(getSelection())) open(); }, onkeydown:e => { if (e.key === "Enter" && e.target === e.currentTarget){ e.preventDefault(); open(); } } }, clip,
     el("div", { class:"jhead" }, ...n.tags.map(t => labChip(t)), el("span", { class:"spacer" }),
       el("span", {}, new Date(n.created).toLocaleDateString("en-GB", { day:"numeric", month:"short" })),
+      n.thoughts.trim() ? el("button", { class:"jpin", title:"Make Leitner cards from this note", onclick:() => openCardMaker(n, redraw) }, nCards ? plural(nCards, "card") : "Make cards") : null,
       el("button", { class:"jpin" + (n.pinned ? " on" : ""), title:n.pinned ? "Unpin" : "Keep at the top", onclick:() => { n.pinned = !n.pinned; save(); redraw(); } }, n.pinned ? "Pinned" : "Pin")));
 }
 function quickEditor(n, redraw){
@@ -1582,7 +1626,7 @@ function quickEditor(n, redraw){
     el("button", { class:"btn small primary", onclick:done }, "Done"),
     el("button", { class:"btn small", onclick:() => toggleChecklist(ta) }, "Checklist"),
     el("button", { class:"btn small", onclick:act(() => { n.archived = !n.archived; }, n.archived ? "Moved back to notes" : "Archived") }, n.archived ? "Move back to notes" : "Archive"),
-    el("button", { class:"btn small", title:"Move it to Reflections to work on the idea", onclick:() => { readLabels(); withUndo(() => quickToReflection(n), "Moved to Reflections"); quickEditing = null; location.hash = "#/note/" + n.id; if (route().arg === n.id) render(); } }, "Turn into a reflection"),
+    el("button", { class:"btn small", onclick:() => { readLabels(); if (n.thoughts.trim()) openCardMaker(n, leave); } }, "Make cards"),
     el("span", { class:"spacer" }),
     el("button", { class:"btn small danger", onclick:act(() => state.notes.splice(state.notes.indexOf(n), 1), "Note deleted") }, "Delete")));
   box.focusText = () => { ta.focus({ preventScroll:true }); ta.setSelectionRange(ta.value.length, ta.value.length); requestAnimationFrame(() => box.scrollIntoView({ block:"nearest" })); };
@@ -1591,7 +1635,7 @@ function quickEditor(n, redraw){
 function pQuick(main, r){
   const f = quickFilter, linked = r.page === "note";
   if (linked){ quickEditing = r.arg; const n = state.notes.find(x => x.id === r.arg); f.q = f.tag = ""; f.archived = !!n.archived; }
-  main.append(pageHeader("Notes", "Quick notes", "Anything you want to keep: lists, reminders, details, half-thoughts. Ideas you want to work on belong in Reflections."));
+  main.append(pageHeader("Notes", "Notes", "Anything you want to keep: lists, ideas, links, details. Press Make cards on a note to memorise it with Leitner."), mergeBanner() || "");
   const comp = quickComposer(() => { f.q = q.value = ""; f.archived = false; if (f.tag === NO_LABEL) f.tag = ""; draw(); comp.focusText(); }, () => f.tag === NO_LABEL ? "" : f.tag);
   main.append(card("", comp));
 
@@ -1644,6 +1688,179 @@ document.addEventListener("keydown", e => {
   if (e.key !== "n" || e.ctrlKey || e.metaKey || e.altKey || e.target.closest("input,textarea,select,[contenteditable]") || $(".modal-bg")) return;
   e.preventDefault(); const c = $("#main .jot-new"); c ? c.focusText() : openQuickCapture();
 });
+
+/* ---------------- Leitner cards ----------------
+   state.cards: { id, front, back, tags, noteId, box 1-5, due, learned, last, created }.
+   A card whose day has passed counts as being in deck 1 and due today. That is worked out when shown and only
+   written when the card is reviewed, so opening the app on a second device never creates a sync conflict. */
+const LT_DAYS = [1, 2, 4, 8, 16];
+const ltFilter = { tag:"", deck:null };
+let ltFlipped = null;
+const ltMissed = c => !c.learned && c.due < todayStr();
+const ltBox = c => c.learned ? 6 : ltMissed(c) && state.leitner.missedToOne ? 1 : c.box;
+const ltIsDue = c => !c.learned && c.due <= todayStr();
+const ltShuffle = c => { let x = 7; for (const ch of c.id + todayStr()) x = (x * 31 + ch.charCodeAt(0)) >>> 0; return x; };
+const ltPool = () => state.cards.filter(c => !ltFilter.tag || c.tags.includes(ltFilter.tag));
+const ltDue = (list = state.cards) => list.filter(ltIsDue).sort((a, b) => ltShuffle(a) - ltShuffle(b));
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const ltEvery = b => b === 6 ? "no more reviews" : LT_DAYS[b - 1] === 1 ? "every day" : `every ${LT_DAYS[b - 1]} days`;
+const cardText = s => String(s || "").trim().split("\n")[0].replace(/^\s*(#{1,3}\s+|>\s*|[-*]\s+)/, "").replace(/\*\*|`/g, "");
+
+function addCard(front, back, tags = [], noteId = ""){
+  const c = { id:uid(), front:front.trim(), back:back.trim(), tags:[...tags], noteId, box:1, due:todayStr(), learned:false, last:"", created:Date.now() };
+  state.cards.push(c); return c;
+}
+function gradeCard(c, knew){
+  const from = ltBox(c), to = knew ? from + 1 : 1;
+  withUndo(() => {
+    c.last = todayStr(); c.learned = to === 6; c.box = Math.min(to, 5);
+    c.due = c.learned ? "" : addDays(todayStr(), LT_DAYS[to - 1]);
+  }, to === 6 ? "Learned! It leaves the decks" : knew ? `Moved to deck ${to}` : "Back to deck 1");
+  ltFlipped = null; render(); window.scrollTo(0, 0);
+}
+
+/* "term :: meaning" lines each become a card; otherwise first line = front, the rest = back */
+function cardsFromText(text){
+  const lines = String(text || "").trim().split("\n");
+  const pairs = lines.map(l => l.match(/^\s*(?:[-*]\s+(?:\[[ xX]\]\s*)?)?(.+?)\s*::\s*(.+)$/)).filter(Boolean).map(m => ({ front:m[1].trim(), back:m[2].trim() }));
+  return pairs.length ? pairs : [{ front:lines[0].replace(/^\s*(#{1,3}\s+|>\s*|[-*]\s+(\[[ xX]\]\s*)?)/, "").trim(), back:lines.slice(1).join("\n").trim() }];
+}
+const cardArea = (obj, key, ph) => { const t = el("textarea", { rows:2, dir:"auto", placeholder:ph, "aria-label":ph }); t.value = obj[key]; t.oninput = () => { obj[key] = t.value; }; return t; };
+const keepOpen = node => { node.closest(".modal-bg").onclick = null; };   // a click outside must not lose typed text
+function openCardMaker(n, after){
+  const had = n ? state.cards.filter(c => c.noteId === n.id) : [];
+  let rows = n ? cardsFromText(n.thoughts).filter(p => !had.some(c => c.front === p.front)) : [];
+  if (!rows.length) rows = [{ front:"", back:"" }];
+  const list = el("div", { class:"lt-make" });
+  const draw = () => { list.innerHTML = ""; rows.forEach((p, i) => list.append(el("div", { class:"lt-pair" },
+    field("Front (question)", cardArea(p, "front", "What you want to be asked")), field("Back (answer)", cardArea(p, "back", "What you want to remember")),
+    rows.length > 1 ? el("button", { class:"linkbtn", onclick:() => { rows.splice(i, 1); draw(); } }, "Remove this card") : null))); };
+  draw();
+  const body = el("div", {}, el("div", { class:"help", style:"margin:0 0 10px" },
+      (had.length ? `This note already has ${plural(had.length, "card")}. ` : "") + (n ? "Your note stays as it is. Tip: lines written as “term :: meaning” each become their own card." : "New cards start in deck 1 and are ready to review today.")),
+    list, el("button", { class:"add-btn", onclick:() => { rows.push({ front:"", back:"" }); draw(); list.scrollTop = list.scrollHeight; $$("textarea", list).slice(-2)[0].focus(); } }, "+ Another card"));
+  modal(n ? "Make cards from this note" : "New cards", body, [{ label:"Cancel" }, { label:"Save cards", cls:"primary", fn:() => {
+    const used = rows.filter(p => p.front.trim() || p.back.trim());
+    if (!used.length){ toast("Write a front and a back first"); return false; }
+    if (used.some(p => !p.front.trim() || !p.back.trim())){ toast("Each card needs both a front and a back"); return false; }
+    withUndo(() => used.forEach(p => addCard(p.front, p.back, n ? n.tags : ltFilter.tag ? [ltFilter.tag] : [], n ? n.id : "")), `${plural(used.length, "card")} added to deck 1`);
+    after ? after() : render(); renderNav();
+  } }]);
+  keepOpen(body); $("textarea", list).focus();
+}
+function openCardEditor(c){
+  const d = { front:c.front, back:c.back, tags:c.tags.join(", ") };
+  const note = state.notes.find(n => n.id === c.noteId), labels = el("input", { type:"text", placeholder:"comma, separated" });
+  labels.value = d.tags;
+  const body = el("div", {}, field("Front (question)", cardArea(d, "front", "Front")), field("Back (answer)", cardArea(d, "back", "Back")), field("Labels", labels),
+    el("div", { class:"help" }, c.learned ? "Learned. " : `Deck ${ltBox(c)}, ${ltIsDue(c) ? "to review today" : "next review " + fmtShort(c.due)}. `,
+      note ? el("a", { href:"#/note/" + note.id, onclick:() => close() }, "Open its note") : null));
+  const close = modal("Card", body, [
+    { label:"Delete", cls:"danger", fn:() => { withUndo(() => state.cards.splice(state.cards.indexOf(c), 1), "Card deleted"); render(); } },
+    { label:c.learned ? "Bring back to deck 1" : "Restart in deck 1", fn:() => { withUndo(() => Object.assign(c, { box:1, due:todayStr(), learned:false }), "Back in deck 1, to review today"); render(); } },
+    { label:"Cancel" },
+    { label:"Save", cls:"primary", fn:() => {
+      if (!d.front.trim() || !d.back.trim()){ toast("A card needs both a front and a back"); return false; }
+      Object.assign(c, { front:d.front.trim(), back:d.back.trim(), tags:[...new Set(labels.value.split(",").map(cleanLabel).filter(Boolean))] }); save(); render();
+    } }]);
+  keepOpen(body);
+}
+
+/* The "review today" strip, also shown on the dashboard and the Today page */
+function reviewBanner(list = state.cards, always = false){
+  const due = ltDue(list), n = due.length;
+  if (!n && !always) return null;
+  const late = due.filter(ltMissed).length, done = list.filter(c => c.last === todayStr()).length;
+  const next = list.filter(c => !c.learned && !ltIsDue(c)).map(c => c.due).sort()[0];
+  const notes = n ? [late ? `${late} missed earlier${state.leitner.missedToOne ? ", now back in deck 1" : ""}` : "", done ? `${done} done so far today` : ""]
+    : [done ? `${done} reviewed today` : "", next ? `Next review ${fmtShort(next)}` : ""];
+  return el("div", { class:"lt-today" + (n ? "" : " clear") }, el("span", { class:"big" }, n || "✓"),
+    el("div", { class:"txt" }, n ? `${n === 1 ? "card" : "cards"} to review today` : list.length ? "Nothing left to review today" : "No cards yet", el("small", {}, notes.filter(Boolean).join(" · "))),
+    n ? el("a", { class:"btn", href:"#/leitner/review", onclick:() => { if (!always) ltFilter.tag = ""; } }, "Review now") : null);
+}
+function ltDeck(b, cards){
+  const due = cards.filter(ltIsDue).length, next = cards.filter(c => !c.learned).map(c => c.due).sort()[0];
+  const layers = Math.min(5, Math.ceil(cards.length / 2)), pile = el("span", { class:"lt-pile" + (cards.length ? "" : " none") });
+  for (let i = Math.max(layers, 1) - 1; i >= 0; i--)
+    pile.append(el("i", { class:i ? "" : "top", style:`bottom:${i * 4}px;left:${i * 3}px;right:${12 - i * 3}px` }, i ? null : cards.length));
+  return el("button", { class:"lt-deck" + (due ? " due" : "") + (ltFilter.deck === b ? " on" : ""), "aria-pressed":String(ltFilter.deck === b),
+      onclick:() => { ltFilter.deck = ltFilter.deck === b ? null : b; render(); } }, pile,
+    el("b", {}, b === 6 ? "Learned" : "Deck " + b), el("small", {}, ltEvery(b)),
+    due ? el("span", { class:"duetag" }, due + " today") : next ? el("span", { class:"nexttag" }, "next " + fmtShort(next)) : null);
+}
+function pLeitner(main, r){
+  if (r.arg === "review") return pReview(main);
+  if (r.arg){ const c = state.cards.find(x => x.id === r.arg); history.replaceState(null, "", "#/leitner"); if (c) setTimeout(() => openCardEditor(c), 0); }
+  const counts = labelCounts(state.cards);
+  if (ltFilter.tag && !counts.some(x => x[0] === ltFilter.tag)) ltFilter.tag = "";
+  const pool = ltPool();
+  main.append(pageHeader("Notes", "Leitner", "Cards you know move one deck up and come back less often. Cards you forget go back to deck 1."));
+  if (counts.length) main.append(el("div", { class:"chips" }, el("button", { class:"lab" + (ltFilter.tag ? "" : " on"), onclick:() => { ltFilter.tag = ""; render(); } }, "All", el("span", { class:"n" }, state.cards.length)),
+    ...counts.map(([t, n]) => labChip(t, { on:ltFilter.tag === t, extra:n, onclick:() => { ltFilter.tag = ltFilter.tag === t ? "" : t; render(); } }))));
+  main.append(reviewBanner(pool, true));
+  main.append(el("div", { class:"lt-decks" }, ...[1, 2, 3, 4, 5, 6].map(b => ltDeck(b, pool.filter(c => ltBox(c) === b)))));
+  const missed = cBox(state.leitner, "missedToOne", () => render());
+  main.append(el("div", { class:"toolbar" }, el("button", { class:"btn primary", onclick:() => openCardMaker(null) }, "+ New card"),
+    el("a", { class:"btn", href:"#/notes" }, "Make cards from notes"), el("span", { class:"spacer" }),
+    el("label", { class:"crow sans", style:"font-size:13px;color:var(--sub);cursor:pointer" }, missed, "Cards I miss go back to deck 1")));
+  const b = ltFilter.deck, list = pool.filter(c => b == null || ltBox(c) === b).sort((a, c) => ltBox(a) - ltBox(c) || (a.due < c.due ? -1 : a.due > c.due ? 1 : 0));
+  main.append(card(b == null ? "All cards" : b === 6 ? "Learned" : "Deck " + b,
+    list.length ? el("div", {}, ...list.map(c => el("button", { class:"lt-row", onclick:() => openCardEditor(c) }, el("span", { class:"f", dir:"auto" }, cardText(c.front)), el("span", { class:"b", dir:"auto" }, cardText(c.back)),
+      el("span", { class:"w" }, c.learned ? "Learned" : `Deck ${ltBox(c)} · ${ltIsDue(c) ? "today" : fmtShort(c.due)}`))))
+    : el("div", { class:"empty" }, state.cards.length ? "No cards here." : "Add a card, or open a note and press Make cards.")));
+}
+function pReview(main){
+  const pool = ltPool(), due = ltDue(pool), c = due[0], done = pool.filter(x => x.last === todayStr()).length;
+  main.append(el("div", { class:"toolbar lt-stage" }, el("a", { class:"btn small", href:"#/leitner" }, "← All decks"), el("span", { class:"spacer" }),
+    el("span", { class:"tag-moved" }, (ltFilter.tag ? `#${ltFilter.tag} · ` : "") + (due.length ? `${due.length} left today` : ""))));
+  const stage = el("div", { class:"lt-stage" }); main.append(stage);
+  if (!c){ stage.append(reviewBanner(pool, true)); return; }
+  const box = ltBox(c), open = ltFlipped === c.id, flip = () => { ltFlipped = c.id; render(); };
+  const note = state.notes.find(n => n.id === c.noteId);
+  stage.append(pbar(Math.round(done / (done + due.length) * 100)),
+    el("div", { class:"jhead", style:"margin:12px 0 8px" }, `Deck ${box}` + (ltMissed(c) ? " · missed earlier" : ""), ...c.tags.map(t => labChip(t))),
+    el("div", { class:"lt-face", style:open ? null : "cursor:pointer", onclick:e => { if (!open && !e.target.closest("a")) flip(); } },
+      el("div", { class:"md front", dir:"auto", html:md(c.front) }), open ? el("div", { class:"md back", dir:"auto", html:md(c.back) }) : null),
+    el("div", { class:"lt-btns" }, ...(open ? [
+      el("button", { class:"btn", "data-key":"1", onclick:() => gradeCard(c, false) }, "Forgot", el("small", {}, "deck 1, again tomorrow")),
+      el("button", { class:"btn primary", "data-key":"2", onclick:() => gradeCard(c, true) }, "Knew it", el("small", {}, box === 5 ? "learned, done with it" : `deck ${box + 1}, again in ${LT_DAYS[box]} days`))]
+      : [el("button", { class:"btn primary wide", "data-key":" ", onclick:flip }, "Show answer")])),
+    el("div", { class:"toolbar" }, el("button", { class:"linkbtn", onclick:() => openCardEditor(c) }, "Edit card"), note ? el("a", { class:"linkbtn", href:"#/note/" + note.id }, "Open its note") : null,
+      el("span", { class:"spacer" }), el("span", { class:"help" }, "Keys: Space to show, 1 forgot, 2 knew it")));
+}
+document.addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || $(".modal-bg") || e.target.closest("input,textarea,select,button,a")) return;
+  const b = $$(".lt-btns [data-key]").find(x => x.dataset.key === e.key); if (b){ e.preventDefault(); b.click(); }
+});
+
+// If the app stays open overnight, show the new day's cards when you come back to it
+let shownDay = todayStr();
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible" || shownDay === todayStr()) return;
+  const a = document.activeElement;
+  if ($(".modal-bg") || (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) renderNav(); else render();
+  shownDay = todayStr();
+});
+
+/* ---------------- Bringing old Reflections / Professional notes into Notes ---------------- */
+const OLD_KINDS = { reflection:["reflections", "Reflections"], pro:["library", "Professional"] };
+const hasOldNotes = kind => state.notes.some(n => n.kind === kind);
+function toPlainNote(n){
+  const yt = ytId(n.url), goal = state.goals.find(g => g.id === n.goalId);
+  const times = s => !yt ? s : s.replace(/\[(\d{1,2}):(\d{2})(?::(\d{2}))?\](?!\()/g, (m, a, b, c) => `${m}(https://www.youtube.com/watch?v=${yt}&t=${c ? a * 3600 + b * 60 + +c : a * 60 + +b}s)`);
+  const info = [n.type, n.authors, n.pubYear, n.status, n.rating ? `${n.rating}/5 stars` : "", goal ? `Goal: ${goal.title || "Untitled"}` : ""].filter(Boolean).join(" · ");
+  const part = (title, s) => (s || "").trim() ? `# ${title}\n${times(s.trim())}` : "";
+  const text = [noteTitle(n), [n.url, info].filter(Boolean).join("\n"), part(n.kind === "pro" ? "Key ideas" : "Key takeaways", n.summary), part("My thoughts", n.thoughts), part("Quotes", n.quotes)].filter(Boolean).join("\n\n");
+  const tags = [...new Set([...(n.tags || []).map(cleanLabel).filter(Boolean), ...inlineLabels(text)])];
+  Object.assign(n, { kind:"quick", type:"Note", thoughts:text, tags, title:"", url:"", authors:"", pubYear:"", status:"", rating:0, summary:"", quotes:"", goalId:"", pinned:false, archived:false });
+}
+function mergeBanner(){
+  const kinds = Object.keys(OLD_KINDS).filter(hasOldNotes);
+  if (!kinds.length) return null;
+  return card("Tidy up old sections", el("div", { class:"page-sub" }, "Move older notes here so everything is in one place. All their text is kept, and a backup file is downloaded first. A section disappears from the menu once it is empty."),
+    el("div", { class:"toolbar", style:"margin:10px 0 0" }, ...kinds.map(k => { const list = state.notes.filter(n => n.kind === k);
+      return el("button", { class:"btn", onclick:() => { exportData(); withUndo(() => list.forEach(toPlainNote), `${plural(list.length, "note")} moved here`); render(); } }, `Move ${OLD_KINDS[k][1]} here (${list.length})`); })));
+}
 
 /* ---------------- Notes list ---------------- */
 const noteFilter = { reflection:{ q:"", type:"", tag:"", status:"" }, pro:{ q:"", type:"", tag:"", status:"" } };
@@ -1749,7 +1966,7 @@ function pNote(main, r){
 
 /* ---------------- Search ---------------- */
 function pSearch(main, r){
-  main.append(pageHeader("Search", "Search everything", "Notes, goals, daily journals, weekly and monthly plans."));
+  main.append(pageHeader("Search", "Search everything", "Notes, cards, goals, daily journals, weekly and monthly plans."));
   const q = el("input", { type:"search", placeholder:"Type to search…", style:"font-size:18px;margin-bottom:20px" }); q.value = r.arg;
   const out = el("div", {});
   main.append(q, out);
@@ -1761,7 +1978,8 @@ function pSearch(main, r){
     const groups = {};
     const add = (g, href, title, text) => { (groups[g] = groups[g] || []).push({ href, title, text }); };
     const hit = (...xs) => xs.find(x => String(x || "").toLowerCase().includes(ql));
-    state.notes.forEach(n => { const m = hit(n.title, n.thoughts, n.summary, n.quotes, n.url, n.authors, (n.tags || []).join(" ")); if (m != null) add(n.kind === "quick" ? "Quick notes" : n.kind === "pro" ? "Professional notes" : "Reflections", "#/note/" + n.id, noteTitle(n), m); });
+    state.notes.forEach(n => { const m = hit(n.title, n.thoughts, n.summary, n.quotes, n.url, n.authors, (n.tags || []).join(" ")); if (m != null) add(n.kind === "quick" ? "Notes" : n.kind === "pro" ? "Professional notes" : "Reflections", "#/note/" + n.id, noteTitle(n), m); });
+    state.cards.forEach(c => { const m = hit(c.front, c.back, c.tags.join(" ")); if (m != null) add("Leitner cards", "#/leitner/" + c.id, cardText(c.front), m); });
     state.goals.forEach(g => { const m = hit(g.title, g.why, ...(g.milestones || []).map(x => x.text)); if (m != null) add("Goals", "#/goals", `${g.title || "Untitled"} (${g.year})`, m); });
     Object.entries(state.days).forEach(([d, o]) => { const m = hit(o.journal, o.grateful, ...o.priorities.map(x => x.text), ...o.todos.map(x => x.text), ...(o.blocks || []).map(x => x.text)); if (m != null) add("Days", "#/day/" + d, fmtDate(d), m); });
     Object.entries(state.weeks).forEach(([d, o]) => { const m = hit(o.space, o.review.wins, o.review.lessons, o.review.next, ...o.goals.map(x => x.text), ...o.decisions.map(x => x.text)); if (m != null) add("Weeks", "#/week/" + d, "Week of " + fmtDate(d), m); });
@@ -2168,10 +2386,10 @@ const HABIT_LIB = [
     ["Drink 2 litres of water", ""], ["No screens 30 min before bed", ""]]],
   ["Training", [["Training as planned", "Ticks itself when you log a session on the Training page.", "training"], ["Morning mobility (5–10 min)", "Cat-cow, hip flexor stretch, deep squat."],
     ["Protein with every meal", "About a palm-sized portion: eggs, yoghurt, legumes, fish or meat."], ["Movement break every 90 min", "Stand, stretch or do 10 squats between work blocks."]]],
-  ["Research & career", [["Write 30 min before email", "Drafting, revising or analysis. Reading does not count."], ["Read one paper (20 min)", "Add a Professional note with key ideas and your thoughts."],
+  ["Research & career", [["Write 30 min before email", "Drafting, revising or analysis. Reading does not count."], ["Read one paper (20 min)", "Write a note with the key ideas and your thoughts."],
     ["Email only twice a day", "For example at 11:00 and 16:00."], ["Prepare tomorrow's teaching", ""], ["Weekly review on Sunday", "Fill in the Weekly review on the Week page."]]],
   ["Family", [["Phone-free family time", "One meal or one hour, phone in another room."], ["15 min one-on-one time", "With your partner or one family member."], ["Say one thing I appreciate", ""]]],
-  ["AI & learning", [["AI: learn or try one thing (15 min)", "Use a tool on a real task, or learn one concept. Log it as a Reflection tagged #ai."], ["Learning log", "One line in the journal about something new I learned."]]],
+  ["AI & learning", [["AI: learn or try one thing (15 min)", "Use a tool on a real task, or learn one concept. Log it as a note labelled #ai."], ["Learning log", "One line in the journal about something new I learned."]]],
   ["Mind", [["Breathing or meditation (5 min)", ""], ["Gratitude line", "Fill in “Grateful for” on the Today page."]]]
 ];
 const libHabit = name => { for (const [, list] of HABIT_LIB) for (const x of list) if (x[0] === name) return x; return [name, ""]; };
@@ -2206,9 +2424,9 @@ function ensureRoutine(key){
   r = { id:uid(), name:def.name, kind:def.kind, minutes:def.minutes, desc:def.desc, exercises:def.ex.map(([n, d, t]) => ({ id:uid(), name:n, dose:d, notes:t })) };
   T.routines.push(r); return [r, 1];
 }
-function ensureNote(kind, type, title, fields){
-  if (state.notes.some(n => (n.title || "").toLowerCase() === title.toLowerCase())) return 0;
-  state.notes.unshift(Object.assign({ id:uid(), kind, type, title, url:"", authors:"", pubYear:"", status:kind === "pro" ? "Reading" : "", rating:0, tags:[], summary:"", thoughts:"", quotes:"", goalId:"", created:Date.now(), updated:Date.now() }, fields));
+function ensureNote(title, tags, text){
+  if (state.notes.some(n => noteTitle(n).toLowerCase() === title.toLowerCase())) return 0;
+  addQuickNote(title + "\n\n" + text, tags);
   return 1;
 }
 const AI_PATH = `# Learning path (about one topic a month)
@@ -2255,13 +2473,13 @@ const PACKS = [
         [["Course outlines and the first four weeks of lectures ready", 30], ["Collect mid-semester feedback from students", 75],
          ["One real industry case or guest speaker per course", 120], ["Agree a research plan with a mentor or the head of department", 150]]) },
   { key:"ai", title:"AI in work and life", desc:"A daily 15-minute learning habit, a goal with practical milestones, and a learning path note.",
-    items:["Habit: AI, learn or try one thing (15 min)", "Goal: use AI confidently in research, teaching and daily life", "Note: My AI learning path (in Professional notes)"],
+    items:["Habit: AI, learn or try one thing (15 min)", "Goal: use AI confidently in research, teaching and daily life", "Note: My AI learning path (in Notes)"],
     apply:y => ensureHabit("AI: learn or try one thing (15 min)") +
-      ensureGoal(y, "Personal growth", "Use AI confidently in research, teaching and daily life", "Log each experiment as a Reflection tagged #ai: what I tried, what worked, what did not.", 240,
-        [["Set up a personal prompt library (Professional note tagged #ai)", 14], ["Use AI to map the literature for one paper, verifying every source", 45],
+      ensureGoal(y, "Personal growth", "Use AI confidently in research, teaching and daily life", "Log each experiment as a note labelled #ai: what I tried, what worked, what did not.", 240,
+        [["Set up a personal prompt library (note labelled #ai)", 14], ["Use AI to map the literature for one paper, verifying every source", 45],
          ["Design one AI-assisted activity for a supply chain class", 75], ["Automate one repetitive admin or teaching task", 100],
          ["Finish one structured AI course", 150], ["Write my AI-use guideline for students and for my research", 240]]) +
-      ensureNote("pro", "Course", "My AI learning path", { tags:["ai"], summary:AI_PATH, thoughts:"Tick topics off as I go. Write what each one changed in how I work." }) },
+      ensureNote("My AI learning path", ["ai"], "Tick topics off as I go. Write what each one changed in how I work.\n\n" + AI_PATH) },
   { key:"family", title:"Family time", desc:"Small daily connection and planned time together.",
     items:["Habits: phone-free family time, 15 min one-on-one time", "Goal: quality family time with quarterly milestones", "Four family trips as Adventures"],
     apply:y => {
